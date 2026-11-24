@@ -34,6 +34,9 @@ PORTAL_SESSION_SECRET=$(openssl rand -hex 32)
 CRON_SECRET=$(openssl rand -hex 32)
 NEXT_PUBLIC_SITE_URL=https://$domain
 SMS_PROVIDER=twilio
+# Captcha keys from Cloudflare > Turnstile (see .env.example)
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
 EOF
   chown deploy:deploy /opt/braintrain/.env
 fi

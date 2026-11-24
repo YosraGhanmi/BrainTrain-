@@ -19,7 +19,21 @@ import {
   PENDING_PARENT_COOKIE_NAME,
   PENDING_PARENT_TTL_MS,
 } from '@/lib/portal-auth/session';
-import { clearAttempts, clientIp, takeAttempt, takeAttempts, WINDOW } from '@/lib/auth/rate-limit';
+import {
+  clearAttempts,
+  clearFailures,
+  clientIp,
+  lockedForMs,
+  minutesLeft,
+  recordFailure,
+  signInRules,
+  takeAttempt,
+  takeAttempts,
+  WINDOW,
+  LOCKOUT,
+  type LockoutRule,
+} from '@/lib/auth/rate-limit';
+import { captchaPasses } from '@/lib/captcha/turnstile';
 import { localizedPath } from '@/lib/portal-auth/guard';
 import { safeReturnPath, withReturnPath } from '@/lib/portal-auth/return-path';
 import { SESSION_COOKIE_NAME } from '@/lib/auth/session';
@@ -49,13 +63,24 @@ function getLocale(formData: FormData): AppLocale {
   return raw === 'fr' ? 'fr' : 'en';
 }
 
-// Sign-in attempts: per account and per address, so neither one account from
-// many addresses nor many accounts from one address can be hammered
-async function loginAllowed(email: string): Promise<boolean> {
-  return takeAttempts([
-    [`login:${email}`, 10, WINDOW.fifteenMinutes],
-    [`login-ip:${await clientIp()}`, 30, WINDOW.fifteenMinutes],
-  ]);
+// Sign-in lockout (see signInRules): 5 wrong passwords, then 15 minutes in
+// which no password is checked. Parents, teachers and reception share the
+// counters of an email, whichever page it is typed into.
+function portalSignInRules(email: string): Promise<LockoutRule[]> {
+  return signInRules(`portal:${email}`);
+}
+
+// The query for the "too many attempts, try again in N minutes" message
+function throttledQuery(lockedMs: number): string {
+  return `error=throttled&wait=${minutesLeft(lockedMs)}`;
+}
+
+// After a wrong password: counts it, then gives the query to show, the
+// lockout message if that was one failure too many
+async function failedSignIn(rules: LockoutRule[]): Promise<string> {
+  await recordFailure(rules);
+  const locked = await lockedForMs(rules);
+  return locked ? throttledQuery(locked) : 'error=1';
 }
 
 // One-time codes: a handful of tries, then the code is thrown away
@@ -101,6 +126,9 @@ export async function registerParent(formData: FormData): Promise<void> {
   if (!parsed.success || parsed.data.password !== confirmPassword) {
     redirect(localizedPath(locale, withReturnPath('/parent-portal/register?error=1', from)));
   }
+  if (!(await captchaPasses(formData, 'parent-register'))) {
+    redirect(localizedPath(locale, withReturnPath('/parent-portal/register?error=captcha', from)));
+  }
   if (!(await takeAttempt(`register-ip:${await clientIp()}`, 5, WINDOW.hour))) {
     redirect(localizedPath(locale, withReturnPath('/parent-portal/register?error=throttled', from)));
   }
@@ -120,19 +148,22 @@ export async function loginParent(formData: FormData): Promise<void> {
   const email = field(formData, 'email').toLowerCase();
   const password = field(formData, 'password');
 
-  if (!(await loginAllowed(email))) {
-    redirect(localizedPath(locale, withReturnPath('/parent-portal/login?error=throttled', from)));
+  const rules = await portalSignInRules(email);
+  const locked = await lockedForMs(rules);
+  if (locked) redirect(localizedPath(locale, withReturnPath(`/parent-portal/login?${throttledQuery(locked)}`, from)));
+  if (!(await captchaPasses(formData, 'parent-login'))) {
+    redirect(localizedPath(locale, withReturnPath('/parent-portal/login?error=captcha', from)));
   }
 
   const userId = await verifyDbUserPassword(email, password);
   const profile = userId ? await getDbPortalProfile(userId) : null;
   if (!profile || profile.role !== 'PARENT') {
-    redirect(localizedPath(locale, withReturnPath('/parent-portal/login?error=1', from)));
+    redirect(localizedPath(locale, withReturnPath(`/parent-portal/login?${await failedSignIn(rules)}`, from)));
   }
   if (profile.isFrozen) redirect(localizedPath(locale, withReturnPath('/parent-portal/login?error=frozen', from)));
   if (profile.parentStatus === 'PENDING') redirect(localizedPath(locale, withReturnPath('/parent-portal/login?error=pending', from)));
   if (profile.parentStatus === 'REJECTED') redirect(localizedPath(locale, withReturnPath('/parent-portal/login?error=rejected', from)));
-  await clearAttempts(`login:${email}`);
+  await clearFailures(rules);
 
   // Two-factor sign-in: the password alone doesn't open a session. A code
   // goes to the backup email (or the account email) and is asked next.
@@ -201,16 +232,17 @@ export async function loginTeacher(formData: FormData): Promise<void> {
   const email = field(formData, 'email').toLowerCase();
   const password = field(formData, 'password');
 
-  if (!(await loginAllowed(email))) redirect(localizedPath(locale, '/teacher/login?error=throttled'));
+  const rules = await portalSignInRules(email);
+  const locked = await lockedForMs(rules);
+  if (locked) redirect(localizedPath(locale, `/teacher/login?${throttledQuery(locked)}`));
+  if (!(await captchaPasses(formData, 'teacher-login'))) redirect(localizedPath(locale, '/teacher/login?error=captcha'));
 
   // Step 1: email + password
   const userId = await verifyDbUserPassword(email, password);
-  if (!userId) redirect(localizedPath(locale, '/teacher/login?error=1'));
-
-  const profile = await getDbTeacherProfile(userId!);
-  if (!profile) redirect(localizedPath(locale, '/teacher/login?error=1'));
+  const profile = userId ? await getDbTeacherProfile(userId) : null;
+  if (!profile) redirect(localizedPath(locale, `/teacher/login?${await failedSignIn(rules)}`));
   if (profile!.isFrozen) redirect(localizedPath(locale, '/teacher/login?error=frozen'));
-  await clearAttempts(`login:${email}`);
+  await clearFailures(rules);
 
   // Step 2: if a PIN hash exists, require the PIN step
   if (profile!.teacherSecretCodeHash) {
@@ -236,10 +268,13 @@ export async function verifyTeacherSecretCode(formData: FormData): Promise<void>
   const uid = verifyPendingTeacherToken((await cookies()).get(PENDING_TEACHER_COOKIE_NAME)?.value);
   if (!uid) redirect(localizedPath(locale, '/teacher/login?error=1'));
 
-  // A few tries per teacher, however many times the password step is redone
-  if (!(await takeAttempt(`pin:${uid}`, CODE_ATTEMPTS, WINDOW.fifteenMinutes))) {
+  // 5 wrong codes per teacher, however many times the password step is
+  // redone, then 15 minutes locked like a wrong password
+  const pinRules: LockoutRule[] = [[`pin-fail:${uid}`, LOCKOUT.failures]];
+  const locked = await lockedForMs(pinRules);
+  if (locked) {
     (await cookies()).delete(PENDING_TEACHER_COOKIE_NAME);
-    redirect(localizedPath(locale, '/teacher/login?error=throttled'));
+    redirect(localizedPath(locale, `/teacher/login?${throttledQuery(locked)}`));
   }
 
   const profile = await getDbTeacherProfile(uid!);
@@ -248,9 +283,17 @@ export async function verifyTeacherSecretCode(formData: FormData): Promise<void>
     !profile.isFrozen &&
     profile.teacherSecretCodeHash &&
     (await verifyPassword(code, profile.teacherSecretCodeHash));
-  if (!ok) redirect(localizedPath(locale, '/teacher/verify?error=1'));
+  if (!ok) {
+    await recordFailure(pinRules);
+    const nowLocked = await lockedForMs(pinRules);
+    if (nowLocked) {
+      (await cookies()).delete(PENDING_TEACHER_COOKIE_NAME);
+      redirect(localizedPath(locale, `/teacher/login?${throttledQuery(nowLocked)}`));
+    }
+    redirect(localizedPath(locale, '/teacher/verify?error=1'));
+  }
 
-  await clearAttempts(`pin:${uid}`);
+  await clearFailures(pinRules);
   (await cookies()).delete(PENDING_TEACHER_COOKIE_NAME);
   await createPortalSession(uid!);
   redirect(localizedPath(locale, '/teacher'));
@@ -260,15 +303,16 @@ export async function loginSecretary(formData: FormData): Promise<void> {
   const email = field(formData, 'email').toLowerCase();
   const password = field(formData, 'password');
 
-  if (!(await loginAllowed(email))) redirect('/admin/login?role=secretary&error=throttled');
+  const rules = await portalSignInRules(email);
+  const locked = await lockedForMs(rules);
+  if (locked) redirect(`/admin/login?role=secretary&${throttledQuery(locked)}`);
+  if (!(await captchaPasses(formData, 'reception-login'))) redirect('/admin/login?role=secretary&error=captcha');
 
   const userId = await verifyDbUserPassword(email, password);
-  if (!userId) redirect('/admin/login?role=secretary&error=1');
-
-  const profile = await getDbSecretaryProfile(userId!);
-  if (!profile) redirect('/admin/login?role=secretary&error=1');
+  const profile = userId ? await getDbSecretaryProfile(userId) : null;
+  if (!profile) redirect(`/admin/login?role=secretary&${await failedSignIn(rules)}`);
   if (profile!.isFrozen) redirect('/admin/login?role=secretary&error=frozen');
-  await clearAttempts(`login:${email}`);
+  await clearFailures(rules);
 
   // Clear any leftover admin env-cookie so it doesn't take priority
   (await cookies()).delete(SESSION_COOKIE_NAME);
@@ -493,6 +537,11 @@ const OTP_TTL_MS = 10 * 60 * 1000;
 export async function requestPasswordResetOtp(formData: FormData): Promise<void> {
   const locale = getLocale(formData);
   const phone = field(formData, 'phone');
+
+  // Each request can send a paid SMS: robots are turned away first
+  if (!(await captchaPasses(formData, 'password-reset'))) {
+    redirect(localizedPath(locale, '/parent-portal/forgot-password?error=captcha'));
+  }
 
   // A few codes per phone and per address; past that the request is dropped
   // without saying so (the answer is the same whether the phone is known)

@@ -7,6 +7,7 @@ import StatsSection from '@/components/stats/StatsSection';
 import MilestonesSection from '@/components/timeline/MilestonesSection';
 import MethodSection from '@/components/method/MethodSection';
 import ContactSection from '@/components/contact/ContactSection';
+import { captchaSiteKey } from '@/lib/captcha/turnstile';
 import FaqSection from '@/components/faq/FaqSection';
 import Footer from '@/components/footer/Footer';
 import { readContent } from '@/lib/content/store';
@@ -29,7 +30,7 @@ export default async function Home() {
         <MilestonesSection milestones={content.timeline} intro={content.timelineIntro} />
         <MethodSection method={content.method} />
         <PartnersSection logos={content.sponsors} />
-        <ContactSection contact={content.contact} />
+        <ContactSection contact={content.contact} captchaSiteKey={captchaSiteKey()} />
         <FaqSection faq={content.faq} />
       </main>
       <Footer />

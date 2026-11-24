@@ -4,6 +4,9 @@ import { login } from '@/lib/admin/actions';
 import { loginSecretary } from '@/lib/portal-auth/actions';
 import PasswordField from '@/components/admin/PasswordField';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
+import Captcha from '@/components/security/Captcha';
+import { captchaSiteKey } from '@/lib/captcha/turnstile';
+import { lockoutMinutes } from '@/lib/auth/lockout-minutes';
 
 type Role = 'admin' | 'secretary';
 
@@ -22,11 +25,12 @@ const ROLE_COPY: Record<Role, { heading: string; accent: string; placeholder: st
 
 export default async function AdminLoginPage(
   props: {
-    searchParams: Promise<{ error?: string; role?: string }>;
+    searchParams: Promise<{ error?: string; role?: string; wait?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
   const role: Role | null = searchParams.role === 'admin' || searchParams.role === 'secretary' ? searchParams.role : null;
+  const wait = lockoutMinutes(searchParams.wait);
 
   return (
     <div className="relative isolate flex min-h-screen w-full overflow-hidden bg-[#0b1a3a]">
@@ -146,8 +150,14 @@ export default async function AdminLoginPage(
                   <PasswordField />
                 </div>
 
+                <Captcha siteKey={captchaSiteKey()} action={role === 'admin' ? 'admin-login' : 'reception-login'} locale="en" />
+
                 {searchParams.error === 'throttled' ? (
-                  <p className="text-sm font-semibold text-red-600">Too many attempts. Wait 15 minutes, then try again.</p>
+                  <p className="text-sm font-semibold text-red-600">
+                    Too many wrong passwords. Sign-in is blocked for {wait} {wait === 1 ? 'minute' : 'minutes'}, then you can try again.
+                  </p>
+                ) : searchParams.error === 'captcha' ? (
+                  <p className="text-sm font-semibold text-red-600">We could not check that you are not a robot. Reload the page and try again.</p>
                 ) : searchParams.error === 'frozen' ? (
                   <p className="text-sm font-semibold text-red-600">This account has been suspended. Contact BrainTrain for help.</p>
                 ) : searchParams.error === 'exists' ? (

@@ -3,10 +3,16 @@ import { Link } from '@/i18n/navigation';
 import { requestPasswordResetOtp } from '@/lib/portal-auth/actions';
 import AuthCard from '@/components/portal/AuthCard';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
+import Captcha from '@/components/security/Captcha';
+import { captchaSiteKey } from '@/lib/captcha/turnstile';
 import type { AppLocale } from '@/i18n/routing';
 
-export default async function ForgotPasswordPage(props: { params: Promise<{ locale: AppLocale }> }) {
+export default async function ForgotPasswordPage(props: {
+  params: Promise<{ locale: AppLocale }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   const params = await props.params;
+  const searchParams = await props.searchParams;
   const t = await getTranslations({ locale: params.locale, namespace: 'parentPortal.forgotPassword' });
   return (
     <AuthCard eyebrow={t('eyebrow')} title={t('title')}>
@@ -17,6 +23,10 @@ export default async function ForgotPasswordPage(props: { params: Promise<{ loca
           <label className="text-sm font-semibold text-stone">{t('phoneNumber')}</label>
           <input name="phone" type="tel" required autoFocus className="w-full rounded-xl border border-ink/10 bg-slate-50 px-5 py-3.5 outline-none focus:border-accent" placeholder="+216 ..." />
         </div>
+        <Captcha siteKey={captchaSiteKey()} action="password-reset" locale={params.locale} />
+        {searchParams.error === 'captcha' ? (
+          <p className="text-sm font-semibold text-red-600">{t('captchaFailed')}</p>
+        ) : null}
         <PendingSubmitButton className="w-full rounded-full bg-ink px-6 py-3.5 text-base font-semibold uppercase tracking-wide text-white transition hover:bg-accent">
           {t('sendResetCode')}
         </PendingSubmitButton>

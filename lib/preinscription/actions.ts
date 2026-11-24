@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin, requireAdminOnly } from '@/lib/admin/guard';
 import { clientIp, takeAttempt, WINDOW } from '@/lib/auth/rate-limit';
+import { captchaPasses } from '@/lib/captcha/turnstile';
 import {
   createDbPreinscription,
   createDbPreinscriptionNotification,
@@ -69,7 +70,11 @@ export async function submitPreinscription(formData: FormData): Promise<void> {
   if (tooLong || !childFullName || !Number.isFinite(childAge) || childAge < 1 || childAge > 25 || !institution || !parentFullName || !parentPhone || !EMAIL_PATTERN.test(parentEmail)) {
     redirect(`/${locale}/preinscription?error=1${courseQuery}`);
   }
-  // ...and so does the number of requests from one address
+  // Robots are turned away...
+  if (!(await captchaPasses(formData, 'preinscription'))) {
+    redirect(`/${locale}/preinscription?error=captcha${courseQuery}`);
+  }
+  // ...and so is a flood of requests from one address
   if (!(await takeAttempt(`preinscription-ip:${await clientIp()}`, 5, WINDOW.tenMinutes))) {
     redirect(`/${locale}/preinscription?error=1${courseQuery}`);
   }

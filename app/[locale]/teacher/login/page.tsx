@@ -3,6 +3,9 @@ import { loginTeacher } from '@/lib/portal-auth/actions';
 import PasswordInput from '@/components/portal/PasswordInput';
 import BrandedAuthPanel from '@/components/portal/BrandedAuthPanel';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
+import Captcha from '@/components/security/Captcha';
+import { captchaSiteKey } from '@/lib/captcha/turnstile';
+import { lockoutMinutes } from '@/lib/auth/lockout-minutes';
 import type { AppLocale } from '@/i18n/routing';
 
 // Reads the session cookie / URL parameters on every request
@@ -11,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function TeacherLoginPage(
   props: {
     params: Promise<{ locale: AppLocale }>;
-    searchParams: Promise<{ error?: string }>;
+    searchParams: Promise<{ error?: string; wait?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -49,8 +52,12 @@ export default async function TeacherLoginPage(
           <PasswordInput name="password" autoComplete="current-password" />
         </div>
 
+        <Captcha siteKey={captchaSiteKey()} action="teacher-login" locale={params.locale} />
+
         {searchParams.error === 'throttled' ? (
-          <p className="text-sm font-semibold text-red-600">{t('tooManyAttempts')}</p>
+          <p className="text-sm font-semibold text-red-600">{t('lockedOut', { minutes: lockoutMinutes(searchParams.wait) })}</p>
+        ) : searchParams.error === 'captcha' ? (
+          <p className="text-sm font-semibold text-red-600">{t('captchaFailed')}</p>
         ) : searchParams.error === 'frozen' ? (
           <p className="text-sm font-semibold text-red-600">{t('accountSuspended')}</p>
         ) : searchParams.error ? (

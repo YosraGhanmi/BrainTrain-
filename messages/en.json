@@ -119,7 +119,8 @@
     "messagePlaceholder": "Tell us how we can help",
     "send": "Send message",
     "sending": "Sending…",
-    "sent": "Message sent"
+    "sent": "Message sent",
+    "captchaFailed": "We could not check that you are not a robot. Reload the page and try again."
   },
   "faq": {
     "preinscription": "Pre-register"
@@ -295,7 +296,8 @@
       "body": "Enter the phone number on your account and we'll text you a reset code.",
       "phoneNumber": "Phone number",
       "sendResetCode": "Send reset code",
-      "backToLogin": "Back to login"
+      "backToLogin": "Back to login",
+      "captchaFailed": "We could not check that you are not a robot. Reload the page and try again."
     },
     "resetPassword": {
       "eyebrow": "Parent Portal",
@@ -329,6 +331,8 @@
       "passwordReset": "Password reset. Log in with your new password.",
       "passwordChanged": "Password changed. Log in with your new password.",
       "tooManyAttempts": "Too many attempts. Wait 15 minutes, then try again.",
+      "lockedOut": "Too many wrong passwords. Sign-in is blocked for {minutes, plural, one {# minute} other {# minutes}}, then you can try again.",
+      "captchaFailed": "We could not check that you are not a robot. Reload the page and try again.",
       "accountSuspended": "This account has been suspended. Contact BrainTrain for help.",
       "accountPending": "Your account is still awaiting admin approval. We'll email you once it's reviewed.",
       "accountRejected": "Your registration wasn't approved. Please see the BrainTrain admin.",
@@ -562,6 +566,8 @@
       "email": "Email",
       "password": "Password",
       "tooManyAttempts": "Too many attempts. Wait 15 minutes, then try again.",
+      "lockedOut": "Too many wrong passwords. Sign-in is blocked for {minutes, plural, one {# minute} other {# minutes}}, then you can try again.",
+      "captchaFailed": "We could not check that you are not a robot. Reload the page and try again.",
       "accountSuspended": "This account has been suspended. Contact BrainTrain for help.",
       "incorrectCredentials": "Incorrect email or password.",
       "logIn": "Log in",

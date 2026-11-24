@@ -8,13 +8,14 @@ import type { AppLocale } from '@/i18n/routing';
 import { submitContactMessage } from '@/lib/contact/actions';
 import { whatsappHref } from '@/lib/contact/whatsapp';
 import { formatOpeningHours } from '@/lib/content/hours';
+import Captcha from '@/components/security/Captcha';
 
 const inputClass =
   'w-full rounded-xl border border-[#0b1a3a]/10 bg-surface px-4 py-3 text-sm text-ink outline-none transition focus:border-[#0b1a3a]/30 focus-visible:ring-2 focus-visible:ring-accent/40';
 
-export default function ContactSection({ contact }: { contact: ContactContent }) {
+export default function ContactSection({ contact, captchaSiteKey = null }: { contact: ContactContent; captchaSiteKey?: string | null }) {
   const [form, setForm] = useState({ name: '', email: '', message: '' });
-  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'captcha'>('idle');
   const t = useTranslations('contact');
   const locale = useLocale() as AppLocale;
   const text = (value: LocalizedString) => value[locale] || value.en;
@@ -33,10 +34,16 @@ export default function ContactSection({ contact }: { contact: ContactContent })
       setForm((prev) => ({ ...prev, [field]: e.target.value }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Read now: the captcha swaps in a fresh token right after the submit
+    const captcha = String(new FormData(e.currentTarget).get('cf-turnstile-response') ?? '');
     setStatus('sending');
-    await submitContactMessage(form);
+    const result = await submitContactMessage({ ...form, captcha });
+    if (!result.ok) {
+      setStatus('captcha');
+      return;
+    }
     setForm({ name: '', email: '', message: '' });
     setStatus('sent');
   }
@@ -203,6 +210,14 @@ export default function ContactSection({ contact }: { contact: ContactContent })
                 placeholder={t('messagePlaceholder')}
               />
             </div>
+
+            <Captcha siteKey={captchaSiteKey} action="contact" locale={locale} />
+
+            {status === 'captcha' ? (
+              <p role="alert" className="text-sm font-semibold text-red-600">
+                {t('captchaFailed')}
+              </p>
+            ) : null}
 
             <button
               type="submit"

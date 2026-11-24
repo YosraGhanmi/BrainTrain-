@@ -18,6 +18,7 @@ import Footer from '@/components/footer/Footer';
 import PreinscriptionForm from '@/components/preinscription/PreinscriptionForm';
 import PreinscriptionConversion from '@/components/analytics/PreinscriptionConversion';
 import { submitPreinscription } from '@/lib/preinscription/actions';
+import { captchaSiteKey } from '@/lib/captcha/turnstile';
 import { getCourses } from '@/lib/coursesData';
 import { readContent } from '@/lib/content/store';
 import type { AppLocale } from '@/i18n/routing';
@@ -140,7 +141,13 @@ export default async function PreinscriptionPage(
 
               {searchParams.error ? (
                 <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-                  {isFr ? 'Veuillez remplir tous les champs.' : 'Please fill in all fields.'}
+                  {searchParams.error === 'captcha'
+                    ? isFr
+                      ? "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Rechargez la page et réessayez."
+                      : 'We could not check that you are not a robot. Reload the page and try again.'
+                    : isFr
+                      ? 'Veuillez remplir tous les champs.'
+                      : 'Please fill in all fields.'}
                 </p>
               ) : null}
 
@@ -150,6 +157,7 @@ export default async function PreinscriptionPage(
                 submitAction={submitPreinscription}
                 courseGroups={courseGroups}
                 preselectedCourse={preselectedCourse}
+                captchaSiteKey={captchaSiteKey()}
               />
             </>
           )}

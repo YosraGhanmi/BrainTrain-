@@ -8,6 +8,7 @@ import { Link } from '@/i18n/navigation';
 import { loginParent, registerParent } from '@/lib/portal-auth/actions';
 import PasswordInput from '@/components/portal/PasswordInput';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
+import Captcha from '@/components/security/Captcha';
 import type { AppLocale } from '@/i18n/routing';
 
 type Mode = 'login' | 'signup';
@@ -37,6 +38,8 @@ export default function ParentAuthScreen({
   loginSaved,
   registerError,
   returnTo = null,
+  lockoutMinutes = 15,
+  captchaSiteKey = null,
 }: {
   locale: AppLocale;
   initialMode: Mode;
@@ -45,6 +48,9 @@ export default function ParentAuthScreen({
   registerError?: string;
   // Public page the visitor came from (already validated), for the back link
   returnTo?: string | null;
+  // Minutes left when loginError is "throttled"
+  lockoutMinutes?: number;
+  captchaSiteKey?: string | null;
 }) {
   const t = useTranslations('parentPortal.auth');
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -158,9 +164,15 @@ export default function ParentAuthScreen({
                 {t('passwordChanged')}
               </p>
             ) : null}
+            <Captcha siteKey={captchaSiteKey} action="parent-login" locale={locale} />
+
             {loginError === 'throttled' ? (
               <p data-field className="text-sm font-semibold text-red-600">
-                {t('tooManyAttempts')}
+                {t('lockedOut', { minutes: lockoutMinutes })}
+              </p>
+            ) : loginError === 'captcha' ? (
+              <p data-field className="text-sm font-semibold text-red-600">
+                {t('captchaFailed')}
               </p>
             ) : loginError === 'frozen' ? (
               <p data-field className="text-sm font-semibold text-red-600">
@@ -256,9 +268,15 @@ export default function ParentAuthScreen({
               <PasswordInput name="confirmPassword" autoComplete="new-password" inputClassName="shorter:py-2.5" />
             </div>
 
+            <Captcha siteKey={captchaSiteKey} action="parent-register" locale={locale} />
+
             {registerError === 'throttled' ? (
               <p data-field className="text-sm font-semibold text-red-600">
                 {t('tooManyAttempts')}
+              </p>
+            ) : registerError === 'captcha' ? (
+              <p data-field className="text-sm font-semibold text-red-600">
+                {t('captchaFailed')}
               </p>
             ) : registerError === 'exists' ? (
               <p data-field className="text-sm font-semibold text-red-600">

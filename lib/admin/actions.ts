@@ -10,7 +10,8 @@ import { normalizeGaId } from '@/lib/analytics/ga';
 import { saveUpload, type UploadFolder } from '@/lib/uploads';
 import { setMessageRead, deleteMessage as deleteMessageEntry } from '@/lib/messages/store';
 import { checkCredentials, createSessionToken, SESSION_COOKIE_NAME, SESSION_TTL_MS } from '@/lib/auth/session';
-import { clearAttempts, clientIp, takeAttempts, WINDOW } from '@/lib/auth/rate-limit';
+import { clearFailures, lockedForMs, minutesLeft, recordFailure, signInRules } from '@/lib/auth/rate-limit';
+import { captchaPasses } from '@/lib/captcha/turnstile';
 import { requireAdmin, requireAdminOnly } from '@/lib/admin/guard';
 import { destroyPortalSession } from '@/lib/portal-auth/session';
 import {
@@ -59,18 +60,17 @@ function revalidatePublicContent(): void {
 export async function login(formData: FormData): Promise<void> {
   const email = String(formData.get('email') ?? '');
   const password = String(formData.get('password') ?? '');
-  // Per address, plus a ceiling for everyone together
-  const ipKey = `admin-login-ip:${await clientIp()}`;
-  const allowed = await takeAttempts([
-    [ipKey, 10, WINDOW.fifteenMinutes],
-    ['admin-login', 100, WINDOW.fifteenMinutes],
-  ]);
-  if (!allowed) redirect('/admin/login?role=admin&error=throttled');
+  // 5 wrong passwords, then 15 minutes without checking any (see signInRules)
+  const rules = await signInRules('admin');
+  const locked = await lockedForMs(rules);
+  if (locked) redirect(`/admin/login?role=admin&error=throttled&wait=${minutesLeft(locked)}`);
+  if (!(await captchaPasses(formData, 'admin-login'))) redirect('/admin/login?role=admin&error=captcha');
   if (!checkCredentials(email, password)) {
-    redirect('/admin/login?role=admin&error=1');
+    await recordFailure(rules);
+    const nowLocked = await lockedForMs(rules);
+    redirect(nowLocked ? `/admin/login?role=admin&error=throttled&wait=${minutesLeft(nowLocked)}` : '/admin/login?role=admin&error=1');
   }
-  // Only failed attempts count against this address
-  await clearAttempts(ipKey);
+  await clearFailures(rules);
   // Clear any leftover reception portal session from this browser so logging
   // out of the admin account later doesn't fall back into that session.
   await destroyPortalSession();

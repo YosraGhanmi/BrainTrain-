@@ -1,5 +1,6 @@
 import ParentAuthScreen from '@/components/portal/ParentAuthScreen';
 import { safeReturnPath } from '@/lib/portal-auth/return-path';
+import { captchaSiteKey } from '@/lib/captcha/turnstile';
 import type { AppLocale } from '@/i18n/routing';
 
 // Reads the session cookie / URL parameters on every request
@@ -19,6 +20,7 @@ export default async function RegisterPage(
       initialMode="signup"
       registerError={searchParams.error}
       returnTo={safeReturnPath(searchParams.from)}
+      captchaSiteKey={captchaSiteKey()}
     />
   );
 }

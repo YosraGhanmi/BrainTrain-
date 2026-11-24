@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, School, Send } from 'lucide-react';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
+import Captcha from '@/components/security/Captcha';
 import { SCHOOL_SYSTEMS, schoolSystemLabel } from '@/lib/preinscription/school-systems';
 
 type SubmitAction = (formData: FormData) => void | Promise<void>;
@@ -35,6 +36,7 @@ type Props = {
   courseGroups: CourseGroupOption[];
   // Set when the form is opened from a course's "S'inscrire" button
   preselectedCourse?: string;
+  captchaSiteKey?: string | null;
 };
 
 // "Not sure yet": the team advises. Not a course, so the server stores none.
@@ -64,7 +66,7 @@ function groupForAge(groups: CourseGroupOption[], age: string): CourseGroupOptio
   return groups.find((g) => g.minAge !== null && g.maxAge !== null && years >= g.minAge && years <= g.maxAge);
 }
 
-export default function PreinscriptionForm({ locale, isFr, submitAction, courseGroups, preselectedCourse = '' }: Props) {
+export default function PreinscriptionForm({ locale, isFr, submitAction, courseGroups, preselectedCourse = '', captchaSiteKey = null }: Props) {
   const [step, setStep] = useState(1);
   const [values, setValues] = useState<FormValues>({ ...initialValues, courseSlug: preselectedCourse });
   const formRef = useRef<HTMLFormElement>(null);
@@ -403,6 +405,8 @@ export default function PreinscriptionForm({ locale, isFr, submitAction, courseG
           </div>
         </fieldset>
       </div>
+
+      <Captcha siteKey={captchaSiteKey ?? null} action="preinscription" locale={locale} className="mt-6" />
 
       <div className="mt-9 flex flex-col-reverse gap-3 border-t border-ink/10 pt-7 sm:flex-row sm:items-center sm:justify-between">
         {step > 1 ? (

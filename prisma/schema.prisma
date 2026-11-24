@@ -89,9 +89,11 @@ model PortalSession {
 // Attempt counters for sign-ins, one-time codes and the public forms (see
 // lib/auth/rate-limit.ts). key is a sha256, never the email or phone itself.
 model AuthAttempt {
-  key         String   @id
-  count       Int      @default(0)
-  windowStart DateTime @default(now())
+  key         String    @id
+  count       Int       @default(0)
+  windowStart DateTime  @default(now())
+  // Set once too many sign-ins failed: no password is checked until then
+  lockedUntil DateTime?
 
   @@index([windowStart])
   @@map("auth_attempts")

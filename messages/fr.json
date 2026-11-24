@@ -119,7 +119,8 @@
     "messagePlaceholder": "Dites-nous comment nous pouvons vous aider",
     "send": "Envoyer le message",
     "sending": "Envoi…",
-    "sent": "Message envoyé"
+    "sent": "Message envoyé",
+    "captchaFailed": "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Rechargez la page et réessayez."
   },
   "faq": {
     "preinscription": "Préinscription"
@@ -295,7 +296,8 @@
       "body": "Entrez le numéro de téléphone de votre compte et nous vous enverrons un code de réinitialisation par SMS.",
       "phoneNumber": "Numéro de téléphone",
       "sendResetCode": "Envoyer le code",
-      "backToLogin": "Retour à la connexion"
+      "backToLogin": "Retour à la connexion",
+      "captchaFailed": "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Rechargez la page et réessayez."
     },
     "resetPassword": {
       "eyebrow": "Espace parent",
@@ -329,6 +331,8 @@
       "passwordReset": "Mot de passe réinitialisé. Connectez-vous avec votre nouveau mot de passe.",
       "passwordChanged": "Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe.",
       "tooManyAttempts": "Trop de tentatives. Patientez 15 minutes, puis réessayez.",
+      "lockedOut": "Trop de mots de passe incorrects. La connexion est bloquée pendant {minutes, plural, one {# minute} other {# minutes}}, puis vous pourrez réessayer.",
+      "captchaFailed": "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Rechargez la page et réessayez.",
       "accountSuspended": "Ce compte a été suspendu. Contactez BrainTrain pour obtenir de l'aide.",
       "accountPending": "Votre compte est toujours en attente d'approbation. Nous vous enverrons un e-mail une fois qu'il aura été examiné.",
       "accountRejected": "Votre inscription n'a pas été approuvée. Veuillez contacter l'administration de BrainTrain.",
@@ -562,6 +566,8 @@
       "email": "E-mail",
       "password": "Mot de passe",
       "tooManyAttempts": "Trop de tentatives. Patientez 15 minutes, puis réessayez.",
+      "lockedOut": "Trop de mots de passe incorrects. La connexion est bloquée pendant {minutes, plural, one {# minute} other {# minutes}}, puis vous pourrez réessayer.",
+      "captchaFailed": "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Rechargez la page et réessayez.",
       "accountSuspended": "Ce compte a été suspendu. Contactez BrainTrain pour obtenir de l'aide.",
       "incorrectCredentials": "E-mail ou mot de passe incorrect.",
       "logIn": "Se connecter",
