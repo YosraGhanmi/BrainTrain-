@@ -70,9 +70,11 @@ function blendForRel(rel: number): number {
 }
 
 function useResponsiveSizing(): Sizing {
-  const [width, setWidth] = useState<number>(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
+  // The server has no window: start from the same width there and on the
+  // first client render so they match, then measure before the first paint
+  const [width, setWidth] = useState(1280);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onResize = () => setWidth(window.innerWidth);
     onResize();
     window.addEventListener('resize', onResize);

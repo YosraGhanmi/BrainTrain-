@@ -80,15 +80,16 @@ export default function ProgramsSection({ programs }: { programs: Record<Program
     >
       <DoodleBackdrop />
 
-      <div className="relative">
-        {/* Anchored to the section's left padding, not the centred column
-            below: the one-line heading is wider than that column, so inside it
-            it started a third of the way in and ran off the right edge. */}
-        <h2 className="programs-heading text-display font-semibold leading-[0.9] text-[#0b1a3a] md:whitespace-nowrap sm:text-[clamp(2.5rem,5vw,5.5rem)]">
+      {/* The heading shares the cards' centred column, so its left edge lines
+          up with the first card at every width, as in the other sections. Its
+          size is capped so the line fits that column on large screens; where
+          it doesn't fit, it wraps onto balanced lines instead of overflowing. */}
+      <div className="relative mx-auto max-w-7xl">
+        <h2 className="programs-heading text-balance text-[2.75rem] font-semibold leading-[0.9] tracking-[-0.08em] text-[#0b1a3a] sm:text-[clamp(2.5rem,5vw,4.25rem)]">
           {t('heading')}
         </h2>
 
-        <div className="mx-auto mt-16 grid max-w-7xl gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 md:mt-16 xl:grid-cols-4">
           {PROGRAM_KEYS.map((key) => {
             const { accent, deep, href } = CARD_STYLE[key];
             const card = programs[key];
