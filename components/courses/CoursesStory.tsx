@@ -278,15 +278,16 @@ export default async function CoursesStory({
         </div>
       </section>
 
-      {/* 3. Our answer: the main idea, large, then the answers. Larger
-          screens: a wheel that turns as you scroll. Phones and tablets: a grid. */}
+      {/* 3. Our answer: the main idea, large, then the answers on a wheel
+          that turns as you scroll, on every screen size. Visitors who ask
+          their device for less motion get a plain grid instead. */}
       <section id="reponse" className="relative scroll-mt-24 bg-navy text-white">
         {/* Clipped in its own layer: overflow on the section would stop the
             wheel below from sticking */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(61,127,255,0.35),transparent_65%)]" />
         </div>
-        <div className="relative px-6 pb-16 pt-24 md:px-10 lg:px-16 lg:pb-10 lg:pt-36">
+        <div className="relative px-6 pb-10 pt-24 md:px-10 lg:px-16 lg:pt-36 motion-reduce:pb-16">
           <div className="story-reveal relative mx-auto max-w-6xl">
             <Eyebrow number={2} text={text(story.answerEyebrow)} dark />
             <h2 className="mt-6 max-w-5xl text-balance font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl xl:text-7xl">
@@ -300,10 +301,10 @@ export default async function CoursesStory({
 
         {answers.length ? (
           <>
-            <div className="hidden lg:block">
+            <div className="motion-reduce:hidden">
               <StoryRoulette items={answers} dark />
             </div>
-            <div className="px-6 pb-20 md:px-10 lg:hidden">
+            <div className="hidden px-6 pb-20 md:px-10 motion-reduce:block">
               <ul className="mx-auto grid max-w-6xl gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 sm:grid-cols-2">
                 {answers.map((a, i) => (
                   <li key={i} className="bg-navy p-7">

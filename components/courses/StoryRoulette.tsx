@@ -28,19 +28,29 @@ const DRAW = 0.8;
 // Items to screen heights of scroll
 const TRAVEL_TO_SCROLL = SCROLL_PER_ITEM;
 
+// Below this width (Tailwind's lg) the wheel uses its narrow layout: a thin
+// arc at the left edge, the puzzle faint behind the text, and fading in
+// place of blur, which is too heavy for phones to redraw on every scroll
+const NARROW = '(max-width: 1023px)';
+// Narrow screens: the gap kept between one item's text and the next, as a
+// share of the tallest item, so long answers never run into each other
+const NARROW_SPACING = 1.15;
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
-// A story section on larger screens, like a roulette: it stays on screen
-// while you scroll and the wheel turns. Each item rides up with the scroll,
-// from the bottom of the screen to the middle (when its number reaches the
-// dot) and on out of the top; the text under its title follows a moment
-// behind. Behind it on the right, a puzzle is drawn in fine lines, one
-// piece per item. A
-// number can be clicked to turn to it. The section's heading sits above it,
-// outside. `dark` is for a section on the navy background.
+// A story section like a roulette: it stays on screen while you scroll and
+// the wheel turns. Each item rides up with the scroll, from the bottom of
+// the screen to the middle (when its number reaches the dot) and on out of
+// the top; the text under its title follows a moment behind. Behind it, a
+// puzzle is drawn in fine lines, one piece per item: beside the text on
+// larger screens, faintly behind it on phones and tablets. A number can be
+// clicked to turn to it. The section's heading sits above it, outside.
+// `dark` is for a section on the navy background.
 export default function StoryRoulette({ items, dark = false }: { items: Item[]; dark?: boolean }) {
   const line = dark ? '255,255,255' : '15,31,77';
   const sectionRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const dialRef = useRef<SVGSVGElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
   const spokeRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -58,14 +68,38 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
+    const stage = stageRef.current;
+    if (!section || !stage) return;
+    const narrowQuery = window.matchMedia(NARROW);
     let raf = 0;
+    // Measured on load and on resize, not on every frame: the stage's
+    // height (steady on phones, unlike the window, which grows and shrinks
+    // with the address bar), the layout, and how far apart items ride
+    let stageHeight = 0;
+    let narrow = false;
+    let step = 0;
+
+    const measure = () => {
+      stageHeight = stage.clientHeight || window.innerHeight;
+      narrow = narrowQuery.matches;
+      step = TRAVEL * stageHeight;
+      if (narrow) {
+        const tallest = Math.max(0, ...itemRefs.current.map((el) => el?.offsetHeight ?? 0));
+        step = Math.max(step, tallest * NARROW_SPACING);
+      }
+    };
 
     // A line `d` items away from the middle: where it sits and how clear
     const place = (el: HTMLElement | null, d: number) => {
       if (!el) return;
-      const y = d * TRAVEL * window.innerHeight;
-      el.style.transform = `translate3d(0, ${y}px, 0)`;
+      el.style.transform = `translate3d(0, ${d * step}px, 0)`;
+      if (narrow) {
+        // Clear around the middle, fading out sooner than on larger
+        // screens so the item leaving and the one arriving never overlap
+        el.style.opacity = String(clamp(1.5 - Math.abs(d) * 2.5));
+        el.style.filter = 'none';
+        return;
+      }
       // Sharp and clear around the middle, blurring and fading out towards
       // the screen edges
       el.style.opacity = String(Math.max(0, Math.min(1, 1.6 - Math.abs(d) * 1.6)));
@@ -76,7 +110,7 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
     const update = () => {
       raf = 0;
       const rect = section.getBoundingClientRect();
-      const travel = Math.max(rect.height - window.innerHeight, 1);
+      const travel = Math.max(rect.height - stageHeight, 1);
       // Where the wheel is, in items: 0 = the first at the dot. `ahead`
       // runs on below 0 while the section is still coming into view.
       const ahead = (-rect.top / travel) * Math.max(count - 1, 0);
@@ -136,14 +170,21 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
 
+    measure();
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('resize', onResize);
+    // Text wraps differently once the display font has loaded
+    document.fonts?.ready.then(onResize).catch(() => {});
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, [count]);
 
@@ -153,7 +194,7 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
       const section = sectionRef.current;
       if (!section || count < 2) return;
       const top = section.getBoundingClientRect().top + window.scrollY;
-      const travel = section.offsetHeight - window.innerHeight;
+      const travel = section.offsetHeight - (stageRef.current?.clientHeight || window.innerHeight);
       const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: top + (i / (count - 1)) * travel, behavior: smooth ? 'smooth' : 'auto' });
     },
@@ -161,8 +202,16 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
   );
 
   return (
-    <div ref={sectionRef} className="relative" style={{ height: `${100 + Math.max(count - 1, 0) * SCROLL_PER_ITEM * 100}vh` }}>
-      <div className="sticky top-0 h-screen overflow-hidden" style={{ '--wheel-x': 'min(22vw, 360px)' } as React.CSSProperties}>
+    <div ref={sectionRef} className="relative" style={{ height: `${100 + Math.max(count - 1, 0) * SCROLL_PER_ITEM * 100}svh` }}>
+      {/* --wheel-x: where the dot sits; --wheel-scale: the wheel's size;
+          --text-gap: from the dot to the text. Phones get a small wheel
+          hugging the left edge, tablets a medium one. The stage is the
+          small screen height (svh), which stays put on phones while the
+          address bar slides in and out. */}
+      <div
+        ref={stageRef}
+        className="sticky top-0 h-screen overflow-hidden [--text-gap:4.25rem] [--wheel-scale:0.55] [--wheel-x:1.5rem] supports-[height:100svh]:h-svh sm:[--text-gap:6.5rem] sm:[--wheel-scale:0.75] sm:[--wheel-x:3rem] lg:[--text-gap:9rem] lg:[--wheel-scale:1] lg:[--wheel-x:min(22vw,360px)]"
+      >
         {/* One glow per item, behind the puzzle, crossfading as you scroll */}
         <div aria-hidden className="pointer-events-none absolute inset-0">
           {items.map((_, i) => (
@@ -178,11 +227,12 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
         </div>
 
         {/* The puzzle, faint in the background: each piece's outline is
-            drawn in as its item comes up */}
+            drawn in as its item comes up. Beside the text on larger
+            screens; on phones and tablets, fainter, behind it. */}
         <svg
           aria-hidden
           viewBox={puzzle.viewBox}
-          className="pointer-events-none absolute right-[4vw] top-1/2 w-[min(40vw,38rem)] -translate-y-1/2 overflow-visible"
+          className="pointer-events-none absolute right-4 top-1/2 w-[72vw] max-w-[30rem] -translate-y-1/2 overflow-visible opacity-30 sm:right-8 sm:w-[60vw] lg:right-[4vw] lg:w-[min(40vw,38rem)] lg:max-w-none lg:opacity-100"
         >
           {puzzle.pieces.map((p, i) => (
             <g
@@ -236,8 +286,13 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
           ))}
         </svg>
 
-        {/* The wheel, drawn for the eye only: the items are read out below */}
-        <div aria-hidden>
+        {/* The wheel, drawn for the eye only: the items are read out below.
+            Drawn at full size and scaled around the dot for smaller screens. */}
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{ transform: 'scale(var(--wheel-scale))', transformOrigin: 'var(--wheel-x) 50%' }}
+        >
           <svg
             ref={dialRef}
             viewBox={`${-RADIUS} ${-RADIUS} ${2 * RADIUS} ${2 * RADIUS}`}
@@ -276,19 +331,28 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
           ))}
         </div>
 
-        <div className="absolute inset-y-0 right-0 flex items-center gap-12 pr-[5vw] xl:gap-16" style={{ left: 'calc(var(--wheel-x) + 9rem)' }}>
+        <div
+          className="absolute inset-y-0 right-0 flex items-center gap-12 pr-5 sm:pr-8 lg:pr-[5vw] xl:gap-16"
+          style={{ left: 'calc(var(--wheel-x) + var(--text-gap))' }}
+        >
           {/* The items riding up through the middle */}
           <div aria-hidden className="relative h-full min-w-0 flex-1">
             {items.map((p, i) => (
-              <div key={i} className="absolute inset-x-0 top-1/2 max-w-2xl -translate-y-1/2">
+              <div
+                key={i}
+                ref={(el) => {
+                  itemRefs.current[i] = el;
+                }}
+                className="absolute inset-x-0 top-1/2 max-w-2xl -translate-y-1/2"
+              >
                 <h3
                   ref={(el) => {
                     titleRefs.current[i] = el;
                   }}
-                  className={`text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight will-change-transform xl:text-5xl ${dark ? 'text-white' : 'text-navy'}`}
+                  className={`text-balance font-display text-2xl font-semibold leading-[1.15] tracking-tight will-change-transform sm:text-3xl lg:text-4xl lg:leading-[1.1] xl:text-5xl ${dark ? 'text-white' : 'text-navy'}`}
                   style={{ transform: `translate3d(0, ${i * TRAVEL * 100}vh, 0)` }}
                 >
-                  <span className="mb-5 block h-1.5 w-14 rounded-full" style={{ backgroundColor: colorOf(i) }} />
+                  <span className="mb-3 block h-1 w-10 rounded-full lg:mb-5 lg:h-1.5 lg:w-14" style={{ backgroundColor: colorOf(i) }} />
                   {p.title}
                 </h3>
                 {p.body ? (
@@ -296,7 +360,7 @@ export default function StoryRoulette({ items, dark = false }: { items: Item[]; 
                     ref={(el) => {
                       bodyRefs.current[i] = el;
                     }}
-                    className={`mt-6 max-w-xl text-lg leading-relaxed will-change-transform xl:text-xl ${dark ? 'text-white/75' : 'text-stone'}`}
+                    className={`mt-4 max-w-xl text-base leading-relaxed will-change-transform sm:text-lg lg:mt-6 xl:text-xl ${dark ? 'text-white/75' : 'text-stone'}`}
                     style={{ transform: `translate3d(0, ${i * TRAVEL * (1 + BODY_LAG) * 100}vh, 0)` }}
                   >
                     {p.body}
