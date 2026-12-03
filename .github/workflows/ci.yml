@@ -16,12 +16,22 @@ jobs:
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000' }}
       NEXT_PUBLIC_STRINGTUNE_DEV_TOKEN: ${{ vars.NEXT_PUBLIC_STRINGTUNE_DEV_TOKEN }}
     steps:
-      # v5 runs on the Node version the runner now forces; v4 sometimes hung
-      # here for the whole hour after git had already finished
-      - uses: actions/checkout@v5
+      # Plain git instead of actions/checkout: on this server the runner's
+      # Node 24 sometimes never notices git has finished, and the checkout
+      # (v4 and v5 alike) then hangs until the job times out. The token is
+      # passed for this one fetch only and never stored in the repository.
+      - name: Checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout -q --force FETCH_HEAD
+          git clean -ffdxq
+          git log -1 --oneline
       - name: Check configuration
         if: github.ref == 'refs/heads/main'
         run: |
