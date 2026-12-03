@@ -60,7 +60,8 @@ test.describe('Enrollment and payments', () => {
 
     // --- Admin: a weekly slot, age-group prices, a Robotics group ---------
     await admin.goto('/admin/time-slots');
-    const newSlot = admin.locator('details', { hasText: '+ New time slot' });
+    // The school-year timetable comes first; the Ramadan one has its own form
+    const newSlot = admin.locator('details', { hasText: '+ New time slot' }).first();
     await newSlot.locator('summary').click();
     await newSlot.locator('input[name="label"]').fill(slotLabel);
     await newSlot.locator('select[name="dayOfWeek"]').selectOption('4');

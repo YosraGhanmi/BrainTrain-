@@ -322,7 +322,7 @@ export default async function CoursesStory({
       </section>
 
       {/* 4. The path, one step per age group */}
-      <section id="parcours" className="scroll-mt-24 px-6 py-20 md:px-10 lg:px-16 lg:py-28">
+      <section id="parcours" className="scroll-mt-24 overflow-x-clip px-6 py-20 md:px-10 lg:px-16 lg:py-28">
         <div className="mx-auto max-w-6xl">
           <div className="story-reveal">
             <Eyebrow number={3} text={text(story.pathEyebrow)} color={CHAPTER_COLORS.parcours} />
