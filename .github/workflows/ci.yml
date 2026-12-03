@@ -16,7 +16,10 @@ jobs:
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000' }}
       NEXT_PUBLIC_STRINGTUNE_DEV_TOKEN: ${{ vars.NEXT_PUBLIC_STRINGTUNE_DEV_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      # v5 runs on the Node version the runner now forces; v4 sometimes hung
+      # here for the whole hour after git had already finished
+      - uses: actions/checkout@v5
+        timeout-minutes: 5
         with:
           persist-credentials: false
       - name: Check configuration
