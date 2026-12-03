@@ -24,6 +24,7 @@ export type CaptchaAction =
   | 'parent-register'
   | 'password-reset'
   | 'preinscription'
+  | 'holiday-camp'
   | 'contact';
 
 function keys(): { siteKey: string; secretKey: string } | null {

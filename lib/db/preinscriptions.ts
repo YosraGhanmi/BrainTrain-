@@ -13,15 +13,19 @@ export type DbPreinscription = {
   parentPhone2: string | null;
   courseSlug: string | null;
   courseTitle: string | null;
+  campTitle: string | null;
+  campWeek: string | null;
   createdAt: Date;
 };
 
 const PREINSCRIPTION_SETTING = 'preinscription';
 
 export async function createDbPreinscription(
-  data: Omit<DbPreinscription, 'id' | 'createdAt' | 'courseSlug' | 'courseTitle'> & {
+  data: Omit<DbPreinscription, 'id' | 'createdAt' | 'courseSlug' | 'courseTitle' | 'campTitle' | 'campWeek'> & {
     courseSlug?: string | null;
     courseTitle?: string | null;
+    campTitle?: string | null;
+    campWeek?: string | null;
   }
 ): Promise<void> {
   await prisma.preinscription.create({ data });
@@ -48,12 +52,13 @@ export async function setDbPreinscriptionSetting(routeRegisterToForm: boolean): 
 export async function createDbPreinscriptionNotification(
   childFullName: string,
   parentFullName: string,
-  courseTitle?: string | null
+  courseTitle?: string | null,
+  campTitle?: string | null
 ): Promise<void> {
   await createDbNotification({
     type: 'PREINSCRIPTION_SUBMITTED',
-    title: 'New preinscription received',
+    title: campTitle ? `New request for ${campTitle}` : 'New preinscription received',
     body: [childFullName, parentFullName, courseTitle].filter(Boolean).join(' - '),
-    link: '/admin/preinscriptions',
+    link: campTitle ? '/admin/preinscriptions?show=camps' : '/admin/preinscriptions',
   });
 }

@@ -5,6 +5,7 @@ import { PROGRAM_KEYS, COURSES_STORY_TEXT_KEYS } from './types';
 import { DEFAULT_PALMARES } from './palmares-defaults';
 import { DEFAULT_EVENTS } from './events-defaults';
 import { normalizeGaId } from '@/lib/analytics/ga';
+import { DEFAULT_HOLIDAY_CAMP, normalizeHolidayCamp } from './holiday-camp';
 import type { SiteContent, HeroVideo, HeroText, ProgramCard, MethodContent, AboutContent, ContactContent, FaqContent, ProgramKey, LocalizedString, StatEntry, TimelineEntry, CourseEntry, AgeGroupEntry, NewsPost, CalendarEvent, ClassFormat, SummerSchoolSettings, PalmaresContent, EventsContent, CoursesStoryContent, CoursesStoryTextKey } from './types';
 
 // Everything the admin dashboard edits about the public site is one JSON
@@ -1491,6 +1492,7 @@ const DEFAULT_CONTENT: SiteContent = {
       fr: 'La dernière séance se termine par une cérémonie finale pour célébrer les réussites des enfants.',
     },
   },
+  holidayCamp: DEFAULT_HOLIDAY_CAMP,
 };
 
 // `data/content.json` may still hold plain strings for fields that used to be
@@ -1858,7 +1860,7 @@ function normalize(raw: Partial<SiteContent>): SiteContent {
     })),
   };
 
-  return { ...merged, heroVideo, heroText, programs, method, coursesStory, about, contact, faq, footer, analytics, palmares, events, stats, timeline, timelineIntro, courses, ageGroups, news, calendarEvents, classFormat, familyDiscountPercent, summerSchool };
+  return { ...merged, heroVideo, heroText, programs, method, coursesStory, about, contact, faq, footer, analytics, palmares, events, stats, timeline, timelineIntro, courses, ageGroups, news, calendarEvents, classFormat, familyDiscountPercent, summerSchool, holidayCamp: raw.holidayCamp ? normalizeHolidayCamp(raw.holidayCamp) : DEFAULT_HOLIDAY_CAMP };
 }
 
 const CONTENT_ID = 'main';

@@ -471,6 +471,10 @@ model Preinscription {
   // if the course is later renamed or removed.
   courseSlug     String?
   courseTitle    String?
+  // Sent from a holiday camp's form: the camp's title and the chosen week,
+  // as snapshots ("Vacances d'hiver 2026", "Groupe 1, 14 au 18 décembre 2026")
+  campTitle      String?
+  campWeek       String?
   createdAt      DateTime @default(now())
 
   @@map("preinscriptions")

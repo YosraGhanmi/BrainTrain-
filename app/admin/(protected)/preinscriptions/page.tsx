@@ -3,13 +3,36 @@ import { requirePreinscriptionAccess, updatePreinscriptionRouting } from '@/lib/
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
 import { getDbPreinscriptionSetting, listDbPreinscriptions } from '@/lib/db/preinscriptions';
 import { schoolSystemLabel } from '@/lib/preinscription/school-systems';
+import { readContent } from '@/lib/content/store';
+import PreinscriptionsBoard, { type BoardKind, type BoardRow } from '@/components/admin/PreinscriptionsBoard';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminPreinscriptionsPage(props: { searchParams: Promise<{ saved?: string }> }) {
+export default async function AdminPreinscriptionsPage(props: { searchParams: Promise<{ saved?: string; show?: string }> }) {
   const searchParams = await props.searchParams;
   const session = await requirePreinscriptionAccess();
-  const [routeToForm, submissions] = await Promise.all([getDbPreinscriptionSetting(), listDbPreinscriptions()]);
+  const [routeToForm, allSubmissions] = await Promise.all([getDbPreinscriptionSetting(), listDbPreinscriptions()]);
+  // Camp requests carry the camp; summer requests name a summer course;
+  // everything else is a school-year pre-registration
+  const summerSlugs = new Set((await readContent()).courses.filter((c) => c.summer).map((c) => c.slug));
+  const rows: BoardRow[] = allSubmissions.map((e) => ({
+    id: e.id,
+    kind: e.campTitle ? 'camps' : e.courseSlug && summerSlugs.has(e.courseSlug) ? 'summer' : 'courses',
+    childFullName: e.childFullName,
+    childAge: e.childAge,
+    institution: e.institution,
+    schoolSystem: schoolSystemLabel(e.schoolSystem, 'en') ?? '',
+    parentFullName: e.parentFullName,
+    parentPhone: e.parentPhone,
+    parentPhone2: e.parentPhone2 ?? '',
+    parentEmail: e.parentEmail ?? '',
+    course: e.courseTitle ?? '',
+    camp: e.campTitle ?? '',
+    week: e.campWeek ?? '',
+    createdAt: e.createdAt.getTime(),
+    submitted: e.createdAt.toLocaleDateString('fr-FR'),
+  }));
+  const initialKind: BoardKind = searchParams.show === 'camps' || searchParams.show === 'summer' ? searchParams.show : 'courses';
 
   return (
     <div>
@@ -54,58 +77,7 @@ export default async function AdminPreinscriptionsPage(props: { searchParams: Pr
         ) : null}
       </div>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-ink/10 bg-white shadow-soft">
-        <table className="w-full min-w-[1100px] text-left text-sm">
-          <thead className="border-b border-ink/10 text-xs font-bold uppercase tracking-wide text-stone">
-            <tr>
-              <th className="px-5 py-3">Child</th>
-              <th className="px-5 py-3">Course</th>
-              <th className="px-5 py-3">Age</th>
-              <th className="px-5 py-3">Institution</th>
-              <th className="px-5 py-3">School system</th>
-              <th className="px-5 py-3">Parent</th>
-              <th className="px-5 py-3">Contact</th>
-              <th className="px-5 py-3">Submitted</th>
-            </tr>
-          </thead>
-          <tbody>
-            {submissions.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-5 py-6 text-center text-stone">
-                  No preinscription submissions yet.
-                </td>
-              </tr>
-            ) : (
-              submissions.map((entry) => (
-                <tr key={entry.id} className="border-b border-ink/5 last:border-0">
-                  <td className="px-5 py-4 font-semibold text-ink">{entry.childFullName}</td>
-                  <td className="px-5 py-4 text-stone">{entry.courseTitle ?? 'Not specified'}</td>
-                  <td className="px-5 py-4 text-stone">{entry.childAge}</td>
-                  <td className="px-5 py-4 text-stone">{entry.institution}</td>
-                  <td className="px-5 py-4 text-stone">{schoolSystemLabel(entry.schoolSystem, 'en') ?? 'Not specified'}</td>
-                  <td className="px-5 py-4 text-stone">{entry.parentFullName}</td>
-                  <td className="px-5 py-4 text-stone">
-                    <a href={`tel:${entry.parentPhone}`} className="block hover:text-ink">
-                      {entry.parentPhone}
-                    </a>
-                    {entry.parentPhone2 ? (
-                      <a href={`tel:${entry.parentPhone2}`} className="block hover:text-ink">
-                        {entry.parentPhone2}
-                      </a>
-                    ) : null}
-                    {entry.parentEmail ? (
-                      <a href={`mailto:${entry.parentEmail}`} className="block break-all text-accent hover:underline">
-                        {entry.parentEmail}
-                      </a>
-                    ) : null}
-                  </td>
-                  <td className="px-5 py-4 text-stone">{entry.createdAt.toLocaleDateString('fr-FR')}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <PreinscriptionsBoard rows={rows} initialKind={initialKind} />
     </div>
   );
 }

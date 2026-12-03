@@ -34,6 +34,7 @@ import {
   Landmark,
   CalendarRange,
   Sun,
+  Snowflake,
   Clapperboard,
   LayoutGrid,
   Compass,
@@ -92,6 +93,7 @@ const portalSections = [
     items: [
       { label: 'Course sessions', href: '/admin/sessions', icon: CalendarClock },
       { label: 'Summer school', href: '/admin/summer-school', icon: Sun },
+      { label: 'Holiday camps', href: '/admin/holiday-camp', icon: Snowflake },
       { label: 'Time slots', href: '/admin/time-slots', icon: Clock4 },
       { label: 'Enrollments', href: '/admin/enrollments', icon: ClipboardList },
       { label: 'Preinscriptions', href: '/admin/preinscriptions', icon: FilePenLine },
