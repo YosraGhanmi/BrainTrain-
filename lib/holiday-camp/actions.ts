@@ -7,7 +7,7 @@ import { clientIp, takeAttempt, WINDOW } from '@/lib/auth/rate-limit';
 import { captchaPasses } from '@/lib/captcha/turnstile';
 import { createDbPreinscription, createDbPreinscriptionNotification } from '@/lib/db/preinscriptions';
 import { readContent } from '@/lib/content/store';
-import { campCourses, campIsOpen, formatCampWeek, pick } from '@/lib/content/holiday-camp';
+import { campBundles, campIsOpen, formatCampWeek, pick } from '@/lib/content/holiday-camp';
 import { isSchoolSystem } from '@/lib/preinscription/school-systems';
 import type { AppLocale } from '@/i18n/routing';
 
@@ -36,13 +36,11 @@ export async function submitCampRegistration(formData: FormData): Promise<void> 
   const parentEmail = field(formData, 'parentEmail').toLowerCase();
   const parentPhone2 = field(formData, 'parentPhone2') || null;
 
-  // Only a course, an age group it is open to and a week the camp actually
-  // offers are recorded
-  const offered = campCourses(camp, content.ageGroups).find((c) => c.course.id === field(formData, 'course'));
-  const entry = offered?.offers.find((o) => o.ageGroup.slug === field(formData, 'ageGroup'));
+  // Only an age group and a week the camp actually offers are recorded
+  const entry = campBundles(camp, content.ageGroups).find((b) => b.ageGroup.slug === field(formData, 'ageGroup'));
   const weekIndex = Number(field(formData, 'week'));
   const week = Number.isInteger(weekIndex) ? camp.weeks[weekIndex] : undefined;
-  const groupQuery = `${offered ? `&course=${encodeURIComponent(offered.course.id)}` : ''}${entry ? `&group=${encodeURIComponent(entry.ageGroup.slug)}` : ''}#inscription`;
+  const groupQuery = entry ? `&group=${encodeURIComponent(entry.ageGroup.slug)}` : '';
 
   const tooLong =
     childFullName.length > 120 ||
@@ -54,7 +52,6 @@ export async function submitCampRegistration(formData: FormData): Promise<void> 
 
   if (
     tooLong ||
-    !offered ||
     !entry ||
     !week ||
     !childFullName ||
@@ -67,6 +64,11 @@ export async function submitCampRegistration(formData: FormData): Promise<void> 
     !EMAIL_PATTERN.test(parentEmail)
   ) {
     redirect(`${page}?error=1${groupQuery}`);
+  }
+  // The child's age must fit the chosen age group
+  const { minAge, maxAge } = entry.ageGroup;
+  if ((minAge !== null && childAge < minAge) || (maxAge !== null && childAge > maxAge)) {
+    redirect(`${page}?error=age${groupQuery}`);
   }
   if (!(await captchaPasses(formData, 'holiday-camp'))) {
     redirect(`${page}?error=captcha${groupQuery}`);
@@ -81,7 +83,7 @@ export async function submitCampRegistration(formData: FormData): Promise<void> 
   const year = camp.weeks[0]?.startDate.slice(0, 4) ?? '';
   const campTitle = /\d{4}/.test(pick(camp.title, 'fr')) ? pick(camp.title, 'fr') : `${pick(camp.title, 'fr')} ${year}`.trim();
   const groupLabel = pick(entry.ageGroup.label, 'fr');
-  const courseTitle = `${pick(offered.course.title, 'fr')} (${groupLabel})`;
+  const courseTitle = `Camp ${groupLabel} · ${entry.bundle.price} DT`;
   const campWeek = `${pick(week.label, 'fr')}, ${formatCampWeek(week, 'fr')}${week.toBeConfirmed ? ' (à confirmer)' : ''}`;
 
   await createDbPreinscription({

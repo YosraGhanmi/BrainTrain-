@@ -5,11 +5,10 @@ import { revalidatePath } from 'next/cache';
 import { requireAdminOnly } from '@/lib/admin/guard';
 import { readContent, writeContent } from '@/lib/content/store';
 import path from 'path';
-import { CAMP_SEASONS, isCourseColor, isHexColor } from '@/lib/content/holiday-camp';
+import { CAMP_SEASONS, isHexColor } from '@/lib/content/holiday-camp';
 import { saveUpload } from '@/lib/uploads';
 import type {
-  HolidayCampCourse,
-  HolidayCampOffer,
+  HolidayCampBundle,
   HolidayCampSeason,
   HolidayCampWeek,
   LocalizedString,
@@ -37,6 +36,12 @@ async function uploadedImage(formData: FormData, name: string): Promise<string |
   const base = path.basename(file.name, path.extname(file.name)).replace(/[^a-zA-Z0-9-_]+/g, '-').slice(0, 40);
   return saveUpload('camp', `${Date.now()}-${base}${ext}`, Buffer.from(await file.arrayBuffer()));
 }
+
+const lines = (value: string) =>
+  value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 
 function revalidateCamp(): void {
   revalidatePath('/[locale]', 'layout');
@@ -66,41 +71,25 @@ export async function saveHolidayCamp(formData: FormData): Promise<void> {
   }
 
 
-  // Courses: the existing rows plus one blank row to add a new one
-  const courses: HolidayCampCourse[] = [];
-  const courseRows = Number(field(formData, 'courseRows')) || 0;
-  for (let i = 0; i < Math.min(courseRows, 100); i++) {
-    const key = `course_${i}`;
-    const title = localizedField(formData, `${key}_title`);
-    if (field(formData, `${key}_delete`) === 'on' || (!title.fr && !title.en)) continue;
-    const color = field(formData, `${key}_color`);
-    const icon = (await uploadedImage(formData, `${key}_iconFile`)) ?? field(formData, `${key}_icon`);
-    courses.push({
-      id: field(formData, `${key}_id`) || `course-${Date.now().toString(36)}-${i}`,
-      title: { fr: title.fr || title.en, en: title.en || title.fr },
-      subtitle: localizedField(formData, `${key}_subtitle`),
-      color: isCourseColor(color) ? color : 'blue',
-      icon,
-    });
-  }
-
-  // The price table: one row per course and age group. A row needs both; the
-  // same pair twice keeps the first.
-  const offers: HolidayCampOffer[] = [];
-  const offerRows = Number(field(formData, 'offerRows')) || 0;
-  for (let i = 0; i < Math.min(offerRows, 500); i++) {
-    const key = `offer_${i}`;
-    const courseId = field(formData, `${key}_course`);
+  // One bundle per age group: its price, hours and programme. The same age
+  // group twice keeps the first.
+  const bundles: HolidayCampBundle[] = [];
+  const bundleRows = Number(field(formData, 'bundleRows')) || 0;
+  for (let i = 0; i < Math.min(bundleRows, 100); i++) {
+    const key = `bundle_${i}`;
     const ageGroupSlug = field(formData, `${key}_group`);
-    if (field(formData, `${key}_delete`) === 'on' || !courseId || !ageGroupSlug) continue;
-    if (!courses.some((c) => c.id === courseId) || !content.ageGroups.some((a) => a.slug === ageGroupSlug)) continue;
-    if (offers.some((o) => o.courseId === courseId && o.ageGroupSlug === ageGroupSlug)) continue;
+    if (!ageGroupSlug || !content.ageGroups.some((a) => a.slug === ageGroupSlug)) continue;
+    if (bundles.some((b) => b.ageGroupSlug === ageGroupSlug)) continue;
     const price = Number(field(formData, `${key}_price`) || 0);
     const startTime = field(formData, `${key}_start`);
     const endTime = field(formData, `${key}_end`);
     if (!Number.isFinite(price) || price < 0) redirect(`${PAGE}?error=price`);
     if (!TIME.test(startTime) || !TIME.test(endTime) || endTime <= startTime) redirect(`${PAGE}?error=hours`);
-    offers.push({ courseId, ageGroupSlug, price, startTime, endTime });
+    // One programme item per line, French and English side by side
+    const fr = lines(field(formData, `${key}_programme_fr`));
+    const en = lines(field(formData, `${key}_programme_en`));
+    const programme = Array.from({ length: Math.max(fr.length, en.length) }, (_, n) => ({ fr: fr[n] ?? en[n], en: en[n] ?? fr[n] }));
+    bundles.push({ ageGroupSlug, price, startTime, endTime, programme });
   }
 
   const illustration =
@@ -121,10 +110,9 @@ export async function saveHolidayCamp(formData: FormData): Promise<void> {
     intro: formData.has('intro_fr') ? localizedField(formData, 'intro') : content.holidayCamp.intro,
     illustration,
     weeks,
-    courses,
     // Groups of age groups that no longer exist are kept, in case the age
     // group comes back; they are never shown
-    offers,
+    bundles,
     colors: {
       background: customColors && isHexColor(background) ? background : '',
       highlight: customColors && isHexColor(highlight) ? highlight : '',

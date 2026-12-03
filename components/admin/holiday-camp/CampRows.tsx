@@ -58,94 +58,68 @@ function AddButton({ onClick, children, color }: { onClick: () => void; children
   );
 }
 
-// ---- Prices ----------------------------------------------------------------
+// ---- Age groups ----------------------------------------------------------
 
-type Offer = { courseId: string; ageGroupSlug: string; price: number; startTime: string; endTime: string };
+type Bundle = { ageGroupSlug: string; price: number; startTime: string; endTime: string; programme: { fr: string; en: string }[] };
 
-export function PriceRows({
-  offers,
-  courses,
-  ageGroups,
-  color,
-}: {
-  offers: Offer[];
-  courses: { id: string; label: string; from: string; to: string }[];
-  ageGroups: { slug: string; label: string }[];
-  color: string;
-}) {
-  const { rows, add, remove } = useRows(offers);
-  const [picked, setPicked] = useState<Record<number, string>>({});
+export function BundleRows({ bundles, ageGroups, color }: { bundles: Bundle[]; ageGroups: { slug: string; label: string }[]; color: string }) {
+  const { rows, add, remove } = useRows(bundles);
   return (
     <div>
-      <input type="hidden" name="offerRows" value={rows.length} />
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="text-[11px] font-bold uppercase tracking-wide text-stone">
-            <tr>
-              <th className="pb-2 pr-3">Course</th>
-              <th className="pb-2 pr-3">Age group</th>
-              <th className="pb-2 pr-3">Price (DT)</th>
-              <th className="pb-2 pr-3">Starts</th>
-              <th className="pb-2 pr-3">Ends</th>
-              <th className="pb-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ key, data }, i) => {
-              const course = courses.find((c) => c.id === (picked[key] ?? data?.courseId));
-              return (
-                <tr key={key} className="border-t border-ink/5">
-                  <td className="py-2 pr-3">
-                    <span className="flex items-center gap-2.5">
-                      <span
-                        className="h-3.5 w-3.5 shrink-0 rounded-full"
-                        style={{ background: course ? `linear-gradient(90deg, ${course.from}, ${course.to})` : '#e2e8f0' }}
-                      />
-                      <select
-                        name={`offer_${i}_course`}
-                        defaultValue={data?.courseId ?? ''}
-                        onChange={(e) => setPicked((p) => ({ ...p, [key]: e.target.value }))}
-                        className={input}
-                      >
-                        <option value="">Choose a course</option>
-                        {courses.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                  </td>
-                  <td className="py-2 pr-3">
-                    <select name={`offer_${i}_group`} defaultValue={data?.ageGroupSlug ?? ''} className={input}>
-                      <option value="">Choose</option>
-                      {ageGroups.map((g) => (
-                        <option key={g.slug} value={g.slug}>
-                          {g.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="w-32 py-2 pr-3">
-                    <input type="number" min={0} step="1" name={`offer_${i}_price`} defaultValue={data?.price ?? ''} className={input} />
-                  </td>
-                  <td className="w-36 py-2 pr-3">
-                    <input type="time" name={`offer_${i}_start`} defaultValue={data?.startTime ?? '08:30'} className={input} />
-                  </td>
-                  <td className="w-36 py-2 pr-3">
-                    <input type="time" name={`offer_${i}_end`} defaultValue={data?.endTime ?? '12:30'} className={input} />
-                  </td>
-                  <td className="w-12 py-2 text-right">
-                    <Bin onClick={() => remove(key)} label="Remove this row" />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <input type="hidden" name="bundleRows" value={rows.length} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {rows.map(({ key, data }, i) => {
+          const k = `bundle_${i}`;
+          return (
+            <div key={key} className="overflow-hidden rounded-xl border border-ink/10 bg-white">
+              <div className="flex items-end gap-3 border-b border-ink/5 px-4 py-3" style={{ background: `color-mix(in srgb, ${color} 10%, white)` }}>
+                <Label text="Age group" className="flex-1">
+                  <select name={`${k}_group`} defaultValue={data?.ageGroupSlug ?? ''} className={`${input} font-semibold`}>
+                    <option value="">Choose an age group</option>
+                    {ageGroups.map((g) => (
+                      <option key={g.slug} value={g.slug}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </select>
+                </Label>
+                <Bin onClick={() => remove(key)} label="Remove this age group" />
+              </div>
+              <div className="grid grid-cols-3 gap-3 p-4">
+                <Label text="Price (DT)">
+                  <input type="number" min={0} step="1" name={`${k}_price`} defaultValue={data?.price ?? ''} className={input} />
+                </Label>
+                <Label text="Starts">
+                  <input type="time" name={`${k}_start`} defaultValue={data?.startTime ?? '08:30'} className={input} />
+                </Label>
+                <Label text="Ends">
+                  <input type="time" name={`${k}_end`} defaultValue={data?.endTime ?? '12:30'} className={input} />
+                </Label>
+                <Label text="Programme (French), one per line" className="col-span-3 sm:col-span-3 lg:col-span-3">
+                  <textarea
+                    name={`${k}_programme_fr`}
+                    rows={4}
+                    defaultValue={data?.programme.map((p) => p.fr).join('\n') ?? ''}
+                    placeholder={'Spike Essential\nWeDo 2.0'}
+                    className={`${input} resize-y`}
+                  />
+                </Label>
+                <Label text="Programme (English), one per line" className="col-span-3">
+                  <textarea
+                    name={`${k}_programme_en`}
+                    rows={4}
+                    defaultValue={data?.programme.map((p) => p.en).join('\n') ?? ''}
+                    placeholder={'Spike Essential\nWeDo 2.0'}
+                    className={`${input} resize-y`}
+                  />
+                </Label>
+              </div>
+            </div>
+          );
+        })}
       </div>
       <AddButton onClick={add} color={color}>
-        Add a row
+        Add an age group
       </AddButton>
     </div>
   );
@@ -185,98 +159,6 @@ export function WeekRows({ weeks, color }: { weeks: Week[]; color: string }) {
       </div>
       <AddButton onClick={add} color={color}>
         Add a week
-      </AddButton>
-    </div>
-  );
-}
-
-// ---- Courses ---------------------------------------------------------------
-
-type Course = {
-  id: string;
-  title: { fr: string; en: string };
-  subtitle: { fr: string; en: string };
-  color: string;
-  icon: string;
-};
-
-export function CourseRows({
-  courses,
-  colorOptions,
-  color,
-}: {
-  courses: Course[];
-  colorOptions: { value: string; label: string; from: string; to: string }[];
-  color: string;
-}) {
-  const { rows, add, remove } = useRows(courses);
-  const [picked, setPicked] = useState<Record<number, string>>({});
-  return (
-    <div>
-      <input type="hidden" name="courseRows" value={rows.length} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {rows.map(({ key, data }, i) => {
-          const k = `course_${i}`;
-          const swatch = colorOptions.find((c) => c.value === (picked[key] ?? data?.color ?? 'blue')) ?? colorOptions[0];
-          return (
-            <div key={key} className="overflow-hidden rounded-xl border border-ink/10 bg-white">
-              <input type="hidden" name={`${k}_id`} value={data?.id ?? ''} />
-              <input type="hidden" name={`${k}_icon`} value={data?.icon ?? ''} />
-              <div className="flex items-center gap-3 px-4 py-3 text-white" style={{ background: `linear-gradient(90deg, ${swatch.from}, ${swatch.to})` }}>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-white/20">
-                  {data?.icon ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={data.icon} alt="" className="h-full w-full object-cover" />
-                  ) : null}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-display text-lg font-bold">{data ? data.title.fr || data.title.en : 'New course'}</span>
-                <button
-                  type="button"
-                  onClick={() => remove(key)}
-                  aria-label="Delete this course"
-                  title="Delete this course"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20 transition hover:bg-white/35"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-3 p-4">
-                <Label text="Name (French)">
-                  <input name={`${k}_title_fr`} defaultValue={data?.title.fr ?? ''} placeholder="Robotique" className={input} />
-                </Label>
-                <Label text="Name (English)">
-                  <input name={`${k}_title_en`} defaultValue={data?.title.en ?? ''} placeholder="Robotics" className={input} />
-                </Label>
-                <Label text="Line under (French)">
-                  <input name={`${k}_subtitle_fr`} defaultValue={data?.subtitle.fr ?? ''} placeholder="Construis ton robot" className={input} />
-                </Label>
-                <Label text="Line under (English)">
-                  <input name={`${k}_subtitle_en`} defaultValue={data?.subtitle.en ?? ''} placeholder="Build your robot" className={input} />
-                </Label>
-                <Label text="Colour">
-                  <select
-                    name={`${k}_color`}
-                    defaultValue={data?.color ?? 'blue'}
-                    onChange={(e) => setPicked((p) => ({ ...p, [key]: e.target.value }))}
-                    className={input}
-                  >
-                    {colorOptions.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </Label>
-                <Label text={data?.icon ? 'Replace the icon' : 'Icon'}>
-                  <input type="file" name={`${k}_iconFile`} accept="image/*" className="w-full pt-2 text-xs" />
-                </Label>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <AddButton onClick={add} color={color}>
-        Add a course
       </AddButton>
     </div>
   );

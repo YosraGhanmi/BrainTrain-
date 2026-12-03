@@ -4,6 +4,7 @@ import { checkRoute, expectNoHorizontalOverflow } from './helpers';
 const PUBLIC_ROUTES = [
   '/en',
   '/en/courses',
+  '/fr/stage',
   '/en/parent-portal/login',
   '/en/parent-portal/register',
   '/en/parent-portal/forgot-password',

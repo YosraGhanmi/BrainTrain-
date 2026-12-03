@@ -29,6 +29,8 @@ const ADMIN_ROUTES = [
   '/admin/pricing',
   '/admin/news',
   '/admin/calendar',
+  '/admin/holiday-camp',
+  '/admin/preinscriptions',
 ];
 
 async function loginAsAdmin(page: import('@playwright/test').Page) {

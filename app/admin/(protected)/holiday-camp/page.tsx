@@ -3,8 +3,8 @@ import { Snowflake } from 'lucide-react';
 import { requireAdminOnly } from '@/lib/admin/guard';
 import { readContent } from '@/lib/content/store';
 import { saveHolidayCamp, setHolidayCampOpen } from '@/lib/admin/holiday-camp-actions';
-import { CAMP_SEASONS, COURSE_COLORS, SEASON_COLORS, campColors, campIsOpen } from '@/lib/content/holiday-camp';
-import { CourseRows, PriceRows, WeekRows } from '@/components/admin/holiday-camp/CampRows';
+import { CAMP_SEASONS, SEASON_COLORS, campColors, campIsOpen } from '@/lib/content/holiday-camp';
+import { BundleRows, WeekRows } from '@/components/admin/holiday-camp/CampRows';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
 import type { LocalizedString } from '@/lib/content/types';
 
@@ -30,7 +30,6 @@ const TONES = {
   camp: '#0284c7',
   illustration: '#7c3aed',
   colours: '#db2777',
-  courses: '#0d9488',
   prices: '#059669',
   weeks: '#d97706',
 } as const;
@@ -135,8 +134,7 @@ export default async function AdminHolidayCampPage(props: { searchParams: Promis
       ) : null}
       {camp.enabled && !open ? (
         <p className="mt-4 text-sm font-semibold text-amber-700">
-          The camp is switched on but visitors can’t see it yet: it needs at least one week, and one course open to an age group that
-          takes part.
+          The camp is switched on but visitors can’t see it yet: it needs at least one week and one age group.
         </p>
       ) : null}
 
@@ -221,22 +219,13 @@ export default async function AdminHolidayCampPage(props: { searchParams: Promis
           </Section>
         </div>
 
-        <Section title="Courses" tone={TONES.courses} hint="The coloured cards parents pick first on the form.">
-          <CourseRows
-            courses={camp.courses}
-            colorOptions={Object.entries(COURSE_COLORS).map(([value, c]) => ({ value, label: c.label, from: c.from, to: c.to }))}
-            color={TONES.courses}
-          />
-        </Section>
-
         <Section
-          title="Prices"
+          title="Age groups"
           tone={TONES.prices}
-          hint="One row per course and age group. A course is only offered to the age groups it has a row for; with a single row the form skips the age question. Save a new course before giving it rows."
+          hint="Each age group is one bundle: the parent picks the age group and sees its programme, hours and price."
         >
-          <PriceRows
-            offers={camp.offers}
-            courses={camp.courses.map((c) => ({ id: c.id, label: c.title.fr || c.title.en, from: COURSE_COLORS[c.color].from, to: COURSE_COLORS[c.color].to }))}
+          <BundleRows
+            bundles={camp.bundles}
             ageGroups={content.ageGroups.map((g) => ({ slug: g.slug, label: g.label.en }))}
             color={TONES.prices}
           />

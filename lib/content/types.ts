@@ -118,33 +118,21 @@ export type HolidayCampWeek = {
   toBeConfirmed: boolean;
 };
 
-// One row of the camp's price table: a course for one of the site's age
-// groups, its price and its hours. A course is offered to an age group only
-// when such a row exists.
-export type HolidayCampOffer = {
-  courseId: string;
+// What the camp offers one of the site's age groups, as a whole: the
+// parent picks the age group and gets its whole programme, at its price
+export type HolidayCampBundle = {
   ageGroupSlug: string;
   price: number; // DT
   startTime: string; // "08:30"
   endTime: string;
-};
-
-export type HolidayCampCourseColor = 'blue' | 'purple' | 'teal' | 'orange' | 'pink' | 'green';
-
-// What parents pick first on the form ("Robotique", "Python")
-export type HolidayCampCourse = {
-  id: string;
-  title: LocalizedString;
-  subtitle: LocalizedString;
-  color: HolidayCampCourseColor;
-  icon: string; // image URL, shown in the card's circle
+  programme: LocalizedString[]; // "Spike Essential", "WeDo 2.0"...
 };
 
 export type HolidayCamp = {
   enabled: boolean;
   season: HolidayCampSeason;
   title: LocalizedString; // "Vacances d'hiver"
-  // The big yellow line under the title, also in the popup
+  // The line under the title, on the page and in the popup
   // ("Inscriptions ouvertes")
   popupMessage: LocalizedString;
   intro: LocalizedString;
@@ -152,8 +140,7 @@ export type HolidayCamp = {
   // robot for winter)
   illustration: string;
   weeks: HolidayCampWeek[];
-  courses: HolidayCampCourse[];
-  offers: HolidayCampOffer[];
+  bundles: HolidayCampBundle[];
   // Empty: the season's own colours
   colors: { background: string; highlight: string };
 };
