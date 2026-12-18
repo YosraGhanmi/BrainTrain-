@@ -68,6 +68,7 @@
     "tagLine2": "dès le 2e enfant"
   },
   "coursePage": {
+    "playVideo": "Lancer la vidéo du cours",
     "lengthLabel": "durée",
     "groupLabel": "enfants max",
     "outcomeHeading": "À la fin de l'année",

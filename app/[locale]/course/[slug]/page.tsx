@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
 import CourseSpriteShowcase from '@/components/course/CourseSpriteShowcase';
+import CourseVideo from '@/components/course/CourseVideo';
 import CourseTagline from '@/components/course/CourseTagline';
 import CoursePaymentRow from '@/components/pricing/CoursePaymentRow';
 import { Link } from '@/i18n/navigation';
@@ -14,6 +15,7 @@ import { getDbPreinscriptionSetting } from '@/lib/db/preinscriptions';
 import { readContent } from '@/lib/content/store';
 import { getAgeGroup, getCourse } from '@/lib/coursesData';
 import { getIcon } from '@/lib/content/icons';
+import { parseYouTubeUrl } from '@/lib/youtube';
 import { formatSummerDates } from '@/lib/content/summer';
 import type { AppLocale } from '@/i18n/routing';
 import { SITE_NAME, SITE_URL, absoluteUrl, localeAlternates } from '@/lib/seo';
@@ -91,6 +93,11 @@ export default async function CourseDetailPage(
   const { classFormat, familyDiscountPercent: schoolYearDiscount, summerSchool } = (await readContent());
   const familyDiscountPercent = course.summer ? summerSchool.familyDiscountPercent : schoolYearDiscount;
   const ageLabel = (await getAgeGroup(course.ageGroupSlug, params.locale))?.label ?? '';
+  // An uploaded video, else a YouTube link, takes the bubble robot's place
+  const youTube = course.videoFile ? null : parseYouTubeUrl(course.videoUrl ?? '');
+  // A horizontal video is shorter than the robot: below desktop width, where
+  // the column sits under the text, it takes only the height it needs
+  const wideVideo = course.videoFile ? !course.videoPortrait : Boolean(youTube && !youTube.short);
 
   const plans = course.summer
     ? [
@@ -244,24 +251,43 @@ export default async function CourseDetailPage(
             </div>
           </div>
 
-          <div className="relative mx-auto h-[380px] w-full max-w-md sm:h-[460px] lg:h-[min(520px,calc(100dvh-9rem))]">
-            <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-[#e8efff] via-white to-[#efeaff]" />
-            <CourseSpriteShowcase description={course.description} locale={params.locale} />
-            {course.highlights.map((highlight, i) => {
-              const Icon = getIcon(highlight.icon);
-              return (
-                <span
-                  key={highlight.title}
-                  className={`pointer-events-none absolute z-10 hidden items-center gap-2 rounded-full bg-white/95 py-1 pl-1 pr-3 text-xs font-semibold text-navy shadow-soft animate-bob motion-reduce:animate-none sm:inline-flex ${CHIP_POSITIONS[i % CHIP_POSITIONS.length]}`}
-                  style={{ animationDelay: `${i * -2.5}s` }}
-                >
-                  <span className={`flex size-6 items-center justify-center rounded-full ${HIGHLIGHT_TINTS[i % HIGHLIGHT_TINTS.length]}`}>
-                    <Icon className="size-3.5" strokeWidth={1.75} />
-                  </span>
-                  {highlight.title}
-                </span>
-              );
-            })}
+          <div
+            className={`relative mx-auto w-full max-w-md lg:h-[min(520px,calc(100dvh-9rem))] ${
+              wideVideo ? '' : 'h-[380px] sm:h-[460px]'
+            }`}
+          >
+            {course.videoFile ? (
+              <CourseVideo
+                kind="file"
+                src={course.videoFile}
+                poster={course.videoPoster ?? ''}
+                portrait={Boolean(course.videoPortrait)}
+                title={course.title}
+                playLabel={tc('playVideo')}
+              />
+            ) : youTube ? (
+              <CourseVideo kind="youtube" id={youTube.id} portrait={youTube.short} title={course.title} playLabel={tc('playVideo')} />
+            ) : (
+              <>
+                <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-[#e8efff] via-white to-[#efeaff]" />
+                <CourseSpriteShowcase />
+                {course.highlights.map((highlight, i) => {
+                  const Icon = getIcon(highlight.icon);
+                  return (
+                    <span
+                      key={highlight.title}
+                      className={`pointer-events-none absolute z-10 hidden items-center gap-2 rounded-full bg-white/95 py-1 pl-1 pr-3 text-xs font-semibold text-navy shadow-soft animate-bob motion-reduce:animate-none sm:inline-flex ${CHIP_POSITIONS[i % CHIP_POSITIONS.length]}`}
+                      style={{ animationDelay: `${i * -2.5}s` }}
+                    >
+                      <span className={`flex size-6 items-center justify-center rounded-full ${HIGHLIGHT_TINTS[i % HIGHLIGHT_TINTS.length]}`}>
+                        <Icon className="size-3.5" strokeWidth={1.75} />
+                      </span>
+                      {highlight.title}
+                    </span>
+                  );
+                })}
+              </>
+            )}
           </div>
         </div>
       </main>
