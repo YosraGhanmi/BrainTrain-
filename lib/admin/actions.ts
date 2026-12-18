@@ -7,7 +7,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { readContent, writeContent } from '@/lib/content/store';
 import { normalizeGaId } from '@/lib/analytics/ga';
-import { saveUpload, type UploadFolder } from '@/lib/uploads';
+import { deleteUpload, saveUpload, type UploadFolder } from '@/lib/uploads';
+import { resolveCourseVideoFields, SERVER_MAX_POSTER_BYTES, SERVER_MAX_VIDEO_BYTES } from '@/lib/course-video';
 import { setMessageRead, deleteMessage as deleteMessageEntry } from '@/lib/messages/store';
 import { checkCredentials, createSessionToken, SESSION_COOKIE_NAME, SESSION_TTL_MS } from '@/lib/auth/session';
 import { clearFailures, lockedForMs, minutesLeft, recordFailure, signInRules } from '@/lib/auth/rate-limit';
@@ -809,6 +810,34 @@ export async function reorderTimeline(order: number[]): Promise<void> {
 // Courses
 // ---------------------------------------------------------------------------
 
+// A course video, already compressed by the admin's browser, and its poster.
+// Returns the two URLs for the course form's hidden fields; the course itself
+// changes only when the form is saved.
+export async function uploadCourseVideo(
+  formData: FormData,
+): Promise<{ ok: true; videoFile: string; videoPoster: string } | { ok: false; error: string }> {
+  await requireAdminOnly();
+  const video = formData.get('video');
+  const poster = formData.get('poster');
+  if (!(video instanceof File) || video.type !== 'video/mp4' || video.size === 0 || video.size > SERVER_MAX_VIDEO_BYTES) {
+    return { ok: false, error: 'Upload failed: the video must be an MP4 under 10 MB.' };
+  }
+  if (!(poster instanceof File) || poster.type !== 'image/jpeg' || poster.size === 0 || poster.size > SERVER_MAX_POSTER_BYTES) {
+    return { ok: false, error: 'Upload failed: the poster must be a JPEG under 1 MB.' };
+  }
+  const stamp = Date.now();
+  const videoFile = saveUpload('courses', `${stamp}-video.mp4`, Buffer.from(await video.arrayBuffer()));
+  const videoPoster = saveUpload('courses', `${stamp}-poster.jpg`, Buffer.from(await poster.arrayBuffer()));
+  return { ok: true, videoFile, videoPoster };
+}
+
+// Deletes a course's old video files once nothing points at them
+function deleteReplacedVideo(before: { videoFile?: string; videoPoster?: string } | undefined, after: { videoFile?: string; videoPoster?: string }) {
+  if (!before) return;
+  if (before.videoFile && before.videoFile !== after.videoFile) deleteUpload(before.videoFile);
+  if (before.videoPoster && before.videoPoster !== after.videoPoster) deleteUpload(before.videoPoster);
+}
+
 export async function upsertCourse(formData: FormData): Promise<void> {
   await requireAdminOnly();
   const existingSlug = String(formData.get('existingSlug') ?? '').trim();
@@ -820,7 +849,13 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   const ageGroupSlug = String(formData.get('ageGroupSlug') ?? '').trim();
   const color = String(formData.get('color') ?? '#3d7fff').trim();
   const icon = String(formData.get('icon') ?? 'Bot').trim();
-  const videoUrl = String(formData.get('videoUrl') ?? '').trim();
+  // Uploaded video or YouTube link, never both (an uploaded video wins)
+  const video = resolveCourseVideoFields({
+    videoFile: String(formData.get('videoFile') ?? ''),
+    videoPoster: String(formData.get('videoPoster') ?? ''),
+    videoPortrait: String(formData.get('videoPortrait') ?? ''),
+    videoUrl: String(formData.get('videoUrl') ?? ''),
+  });
   const imageFile = formData.get('image') as File | null;
   // Empty = use the standard session length from the Pricing page
   const sessionHoursValue = Number(formData.get('sessionHours'));
@@ -854,18 +889,21 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   const seoTitle = localizedField(formData, 'seoTitle');
   const seoDescription = localizedField(formData, 'seoDescription');
 
-  if (!title.en || !ageGroupSlug) redirect('/admin/courses?error=1');
+  if (!title.en || !ageGroupSlug || !video.ok) redirect('/admin/courses?error=1');
+  const videoFields = video.value;
 
   const content = (await readContent());
   const otherSlugs = content.courses.filter((c) => c.slug !== existingSlug).map((c) => c.slug);
 
   let slug: string;
   let wasSummer = false;
+  let previousVideo: { videoFile?: string; videoPoster?: string } | undefined;
   if (existingSlug) {
     slug = existingSlug;
     const idx = content.courses.findIndex((c) => c.slug === existingSlug);
     if (idx >= 0) {
       wasSummer = Boolean(content.courses[idx].summer);
+      previousVideo = { videoFile: content.courses[idx].videoFile, videoPoster: content.courses[idx].videoPoster };
       const image = imageFile && imageFile.size > 0 ? await saveUploadedImage(imageFile, 'courses') : content.courses[idx].image;
       content.courses[idx] = {
         ...content.courses[idx],
@@ -885,7 +923,7 @@ export async function upsertCourse(formData: FormData): Promise<void> {
         ageGroupSlug,
         color,
         icon,
-        videoUrl: videoUrl || undefined,
+        ...videoFields,
         image,
         summer: summer || undefined,
       };
@@ -915,13 +953,14 @@ export async function upsertCourse(formData: FormData): Promise<void> {
       ageGroupSlug,
       color,
       icon,
-      videoUrl: videoUrl || undefined,
+      ...videoFields,
       image,
       summer: summer || undefined,
     });
   }
 
   await writeContent(content);
+  deleteReplacedVideo(previousVideo, videoFields);
 
   // Moving a course in or out of the summer school moves its groups too
   if (existingSlug && wasSummer !== summer) {
@@ -953,9 +992,11 @@ export async function upsertCourse(formData: FormData): Promise<void> {
 export async function deleteCourse(slug: string): Promise<void> {
   await requireAdminOnly();
   const content = (await readContent());
-  const summer = Boolean(content.courses.find((c) => c.slug === slug)?.summer);
+  const removed = content.courses.find((c) => c.slug === slug);
+  const summer = Boolean(removed?.summer);
   content.courses = content.courses.filter((c) => c.slug !== slug);
   await writeContent(content);
+  deleteReplacedVideo(removed, {});
   await deleteDbPricingRulesByCourse(slug);
   revalidatePublicContent();
   redirect(summer ? '/admin/summer-school?saved=1' : '/admin/courses?saved=1');
