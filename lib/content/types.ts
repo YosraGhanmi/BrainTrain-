@@ -70,7 +70,14 @@ export type CourseEntry = {
   // hidden when empty) and one short line (the description when empty)
   category: LocalizedString;
   summary: LocalizedString;
+  // YouTube link, only used when no video was uploaded
   videoUrl?: string;
+  // Video uploaded from the admin (already compressed by the admin's browser),
+  // its poster, and whether it is taller than wide. Shown on the course page
+  // in place of the bubble robot.
+  videoFile?: string;
+  videoPoster?: string;
+  videoPortrait?: boolean;
   image?: string;
   curriculum?: CurriculumPhase[];
   // Session length in hours; falls back to the standard class format's

@@ -26,3 +26,16 @@ export function resolveUpload(segments: string[]): string | null {
   const file = path.resolve(/*turbopackIgnore: true*/ UPLOADS_DIR, folder, rest[0]);
   return file.startsWith(path.join(/*turbopackIgnore: true*/ UPLOADS_DIR, folder) + path.sep) ? file : null;
 }
+
+// Deletes an uploaded file from its URL ("/uploads/<folder>/<file>"). Anything
+// else, a path that would leave its folder, or a missing file is ignored.
+export function deleteUpload(url: string): void {
+  if (!url.startsWith('/uploads/')) return;
+  const file = resolveUpload(url.slice('/uploads/'.length).split('/'));
+  if (!file) return;
+  try {
+    fs.unlinkSync(file);
+  } catch {
+    // Already gone
+  }
+}

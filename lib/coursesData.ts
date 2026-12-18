@@ -23,6 +23,9 @@ export type Course = {
   category: string;
   summary: string;
   videoUrl?: string;
+  videoFile?: string;
+  videoPoster?: string;
+  videoPortrait?: boolean;
   image?: string;
   curriculum?: CurriculumPhase[];
   sessionHours?: number;

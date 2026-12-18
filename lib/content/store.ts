@@ -1542,6 +1542,9 @@ function normalize(raw: Partial<SiteContent>): SiteContent {
       ? toLocalized(c.summary, { en: '', fr: '' })
       : (DEFAULT_CONTENT.courses.find((d) => d.slug === c.slug)?.summary ?? { en: '', fr: '' }),
     sessionHours: typeof c.sessionHours === 'number' && c.sessionHours > 0 ? c.sessionHours : undefined,
+    videoFile: typeof c.videoFile === 'string' && c.videoFile ? c.videoFile : undefined,
+    videoPoster: typeof c.videoPoster === 'string' && c.videoPoster ? c.videoPoster : undefined,
+    videoPortrait: c.videoPortrait === true ? true : undefined,
     tagline: toLocalized(c.tagline, { en: '', fr: '' }),
     highlights: Array.isArray(c.highlights)
       ? c.highlights.map((h: any) => ({

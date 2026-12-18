@@ -1,3 +1,5 @@
+import { parseYouTubeUrl } from './youtube';
+
 // Course videos: sizes and limits shared by the admin's browser (which
 // compresses the video) and the server (which checks what arrives). Keep
 // this file free of Node-only imports: the browser loads it too.
@@ -30,4 +32,45 @@ export function videoBitrateFor(durationSeconds: number): number | null {
   if (!(durationSeconds > 0)) return MAX_VIDEO_BITRATE;
   const fits = Math.floor((TARGET_VIDEO_BYTES * 8 * 0.95) / durationSeconds) - AUDIO_BITRATE;
   return Math.min(MAX_VIDEO_BITRATE, fits);
+}
+
+// ---------------------------------------------------------------------------
+// Checking the values the course form sends
+// ---------------------------------------------------------------------------
+
+
+export type CourseVideoInput = { videoFile: string; videoPoster: string; videoPortrait: string; videoUrl: string };
+export type CourseVideoFields = { videoFile?: string; videoPoster?: string; videoPortrait?: boolean; videoUrl?: string };
+
+// Only a file our own upload put in uploads/courses, one level deep
+export function isCourseUploadUrl(url: string): boolean {
+  return /^\/uploads\/courses\/[A-Za-z0-9._-]+$/.test(url) && !url.includes('..');
+}
+
+// What the course stores, from the form's hidden video fields and YouTube
+// link. An uploaded video wins over a link, so the two are never both set.
+export function resolveCourseVideoFields(
+  input: CourseVideoInput,
+): { ok: true; value: CourseVideoFields } | { ok: false; error: 'video-path' | 'youtube' } {
+  const videoFile = input.videoFile.trim();
+  const videoPoster = input.videoPoster.trim();
+  const videoUrl = input.videoUrl.trim();
+
+  if (videoFile) {
+    if (!isCourseUploadUrl(videoFile) || (videoPoster && !isCourseUploadUrl(videoPoster))) {
+      return { ok: false, error: 'video-path' };
+    }
+    return {
+      ok: true,
+      value: {
+        videoFile,
+        videoPoster: videoPoster || undefined,
+        videoPortrait: input.videoPortrait === 'true' ? true : undefined,
+        videoUrl: undefined,
+      },
+    };
+  }
+
+  if (videoUrl && !parseYouTubeUrl(videoUrl)) return { ok: false, error: 'youtube' };
+  return { ok: true, value: { videoFile: undefined, videoPoster: undefined, videoPortrait: undefined, videoUrl: videoUrl || undefined } };
 }
