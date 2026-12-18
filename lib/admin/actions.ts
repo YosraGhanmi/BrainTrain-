@@ -7,8 +7,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { readContent, writeContent } from '@/lib/content/store';
 import { normalizeGaId } from '@/lib/analytics/ga';
-import { deleteUpload, saveUpload, type UploadFolder } from '@/lib/uploads';
-import { resolveCourseVideoFields, SERVER_MAX_POSTER_BYTES, SERVER_MAX_VIDEO_BYTES } from '@/lib/course-video';
+import { deleteUpload, saveUpload, uploadExists, type UploadFolder } from '@/lib/uploads';
+import { resolveCourseVideoFields, SERVER_MAX_POSTER_BYTES, SERVER_MAX_VIDEO_BYTES, unusedVideoFiles } from '@/lib/course-video';
 import { setMessageRead, deleteMessage as deleteMessageEntry } from '@/lib/messages/store';
 import { checkCredentials, createSessionToken, SESSION_COOKIE_NAME, SESSION_TTL_MS } from '@/lib/auth/session';
 import { clearFailures, lockedForMs, minutesLeft, recordFailure, signInRules } from '@/lib/auth/rate-limit';
@@ -831,11 +831,12 @@ export async function uploadCourseVideo(
   return { ok: true, videoFile, videoPoster };
 }
 
-// Deletes a course's old video files once nothing points at them
-function deleteReplacedVideo(before: { videoFile?: string; videoPoster?: string } | undefined, after: { videoFile?: string; videoPoster?: string }) {
-  if (!before) return;
-  if (before.videoFile && before.videoFile !== after.videoFile) deleteUpload(before.videoFile);
-  if (before.videoPoster && before.videoPoster !== after.videoPoster) deleteUpload(before.videoPoster);
+type VideoFiles = { videoFile?: string; videoPoster?: string };
+
+// Deletes a course's old video files, unless a course (in the list as saved)
+// still points at them
+function deleteReplacedVideo(before: VideoFiles | undefined, after: VideoFiles, courses: VideoFiles[]) {
+  for (const url of unusedVideoFiles(before, after, courses)) deleteUpload(url);
 }
 
 export async function upsertCourse(formData: FormData): Promise<void> {
@@ -894,6 +895,15 @@ export async function upsertCourse(formData: FormData): Promise<void> {
 
   const content = (await readContent());
   const otherSlugs = content.courses.filter((c) => c.slug !== existingSlug).map((c) => c.slug);
+
+  // A video the course didn't have before must really be on disk: a form left
+  // open in another tab could still carry a video that was replaced (and
+  // deleted) since
+  const stored = existingSlug ? content.courses.find((c) => c.slug === existingSlug) : undefined;
+  const missing = (url: string | undefined, old: string | undefined) => Boolean(url && url !== old && !uploadExists(url));
+  if (missing(videoFields.videoFile, stored?.videoFile) || missing(videoFields.videoPoster, stored?.videoPoster)) {
+    redirect('/admin/courses?error=1');
+  }
 
   let slug: string;
   let wasSummer = false;
@@ -960,7 +970,7 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   }
 
   await writeContent(content);
-  deleteReplacedVideo(previousVideo, videoFields);
+  deleteReplacedVideo(previousVideo, videoFields, content.courses);
 
   // Moving a course in or out of the summer school moves its groups too
   if (existingSlug && wasSummer !== summer) {
@@ -996,7 +1006,7 @@ export async function deleteCourse(slug: string): Promise<void> {
   const summer = Boolean(removed?.summer);
   content.courses = content.courses.filter((c) => c.slug !== slug);
   await writeContent(content);
-  deleteReplacedVideo(removed, {});
+  deleteReplacedVideo(removed, {}, content.courses);
   await deleteDbPricingRulesByCourse(slug);
   revalidatePublicContent();
   redirect(summer ? '/admin/summer-school?saved=1' : '/admin/courses?saved=1');
@@ -1041,10 +1051,12 @@ export async function upsertAgeGroup(formData: FormData): Promise<void> {
 export async function deleteAgeGroup(slug: string): Promise<void> {
   await requireAdminOnly();
   const content = (await readContent());
-  const removedCourseSlugs = content.courses.filter((c) => c.ageGroupSlug === slug).map((c) => c.slug);
+  const removedCourses = content.courses.filter((c) => c.ageGroupSlug === slug);
+  const removedCourseSlugs = removedCourses.map((c) => c.slug);
   content.ageGroups = content.ageGroups.filter((g) => g.slug !== slug);
   content.courses = content.courses.filter((c) => c.ageGroupSlug !== slug);
   await writeContent(content);
+  for (const course of removedCourses) deleteReplacedVideo(course, {}, content.courses);
   await Promise.all([
     deleteDbPricingRulesByAgeGroup(slug),
     ...removedCourseSlugs.map((cs) => deleteDbPricingRulesByCourse(cs)),

@@ -30,3 +30,14 @@ test('ignores missing files and paths that leave the folder', async () => {
   assert.equal(fs.existsSync(path.join(dir, 'secret.txt')), true);
   assert.equal(fs.existsSync(path.join(dir, 'hero', 'keep.mp4')), true);
 });
+
+test('uploadExists only for real files inside an upload folder', async () => {
+  const { uploadExists } = await import('../../lib/uploads');
+  fs.mkdirSync(path.join(dir, 'courses'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'courses', 'here.mp4'), 'x');
+  assert.equal(uploadExists('/uploads/courses/here.mp4'), true);
+  assert.equal(uploadExists('/uploads/courses/gone.mp4'), false);
+  assert.equal(uploadExists('/uploads/courses/../secret.txt'), false);
+  assert.equal(uploadExists('/uploads/courses/.'), false);
+  assert.equal(uploadExists(''), false);
+});

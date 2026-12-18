@@ -39,3 +39,14 @@ export function deleteUpload(url: string): void {
     // Already gone
   }
 }
+
+// Whether an uploaded file's URL points at a file that is really there
+export function uploadExists(url: string): boolean {
+  if (!url.startsWith('/uploads/')) return false;
+  const file = resolveUpload(url.slice('/uploads/'.length).split('/'));
+  try {
+    return Boolean(file) && fs.statSync(file!).isFile();
+  } catch {
+    return false;
+  }
+}

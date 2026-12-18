@@ -158,4 +158,39 @@ test.describe('Course videos', () => {
     await form.locator('input[name=videoUrl]').fill('');
     await expect(form.getByLabel('Course video')).toBeEnabled();
   });
+
+  test('a form left open in another tab cannot bring back a replaced video', async ({ page, context }) => {
+    const first = await openCourse(page);
+    test.skip(!(await canEncodeH264(page)), 'this Chromium cannot encode H.264');
+    const clip = await recordClip(page);
+    const attach = async (form: ReturnType<Page['locator']>) => {
+      await form.getByLabel('Course video').setInputFiles({ name: 'clip.webm', mimeType: 'video/webm', buffer: clip });
+      await expect(form.locator('video')).toBeVisible({ timeout: 60_000 });
+      return form.locator('input[name=videoFile]').inputValue();
+    };
+    const v1 = await attach(first.form);
+    await saveCourse(page, first.form);
+
+    // Tab B opens the course while it still has v1
+    const tabB = await context.newPage();
+    const stale = await openCourse(tabB);
+    await expect(stale.form.locator('input[name=videoFile]')).toHaveValue(v1);
+
+    // Tab A replaces v1 with v2, which deletes v1
+    const second = await openCourse(page);
+    const v2 = await attach(second.form);
+    await saveCourse(page, second.form);
+    expect((await page.request.get(v1)).status()).toBe(404);
+
+    // Tab B saves: refused, and the course keeps v2
+    await saveCourse(tabB, stale.form, 'error');
+    await page.goto(`/en/course/${first.slug}`);
+    await page.getByRole('button', { name: 'Play the course video' }).click();
+    await expect(page.locator(`video[src="${v2}"]`)).toBeVisible();
+    expect((await page.request.get(v2)).status()).toBe(200);
+
+    const cleanup = await openCourse(page);
+    await cleanup.form.getByRole('button', { name: 'Remove' }).click();
+    await saveCourse(page, cleanup.form);
+  });
 });

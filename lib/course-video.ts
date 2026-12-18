@@ -74,3 +74,17 @@ export function resolveCourseVideoFields(
   if (videoUrl && !parseYouTubeUrl(videoUrl)) return { ok: false, error: 'youtube' };
   return { ok: true, value: { videoFile: undefined, videoPoster: undefined, videoPortrait: undefined, videoUrl: videoUrl || undefined } };
 }
+
+type VideoFiles = { videoFile?: string; videoPoster?: string };
+
+// The old video and poster URLs a course no longer uses after a save (or a
+// delete, with `after` empty) and that no course in `stillUsed` points at
+// either, so they can be deleted from disk
+export function unusedVideoFiles(before: VideoFiles | undefined, after: VideoFiles, stillUsed: VideoFiles[]): string[] {
+  if (!before) return [];
+  const inUse = new Set(stillUsed.flatMap((c) => [c.videoFile, c.videoPoster]).filter(Boolean));
+  return [
+    before.videoFile !== after.videoFile ? before.videoFile : undefined,
+    before.videoPoster !== after.videoPoster ? before.videoPoster : undefined,
+  ].filter((url): url is string => Boolean(url) && !inUse.has(url));
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCourseVideoFields, videoBitrateFor } from '../../lib/course-video';
+import { resolveCourseVideoFields, unusedVideoFiles, videoBitrateFor } from '../../lib/course-video';
 
 test('one minute gets about 1.1 Mbps of video', () => {
   assert.equal(videoBitrateFor(60), Math.floor((9 * 1024 * 1024 * 8 * 0.95) / 60) - 96_000);
@@ -49,4 +49,17 @@ test('paths outside uploads/courses are refused', () => {
 
 test('a link that is not YouTube is refused', () => {
   assert.deepEqual(resolveCourseVideoFields({ ...empty, videoUrl: 'https://www.facebook.com/watch?v=1' }), { ok: false, error: 'youtube' });
+});
+
+test('replaced video files are released only when no other course uses them', () => {
+  const before = { videoFile: F, videoPoster: P };
+  // Nothing else uses them: both go
+  assert.deepEqual(unusedVideoFiles(before, {}, []), [F, P]);
+  // Kept by this course: nothing goes
+  assert.deepEqual(unusedVideoFiles(before, before, [before]), []);
+  // Another course still points at them: nothing goes
+  assert.deepEqual(unusedVideoFiles(before, {}, [{ videoFile: F, videoPoster: P }]), []);
+  // Only the poster changed
+  assert.deepEqual(unusedVideoFiles(before, { videoFile: F, videoPoster: '/uploads/courses/2-poster.jpg' }, []), [P]);
+  assert.deepEqual(unusedVideoFiles(undefined, {}, []), []);
 });
