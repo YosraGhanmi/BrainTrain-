@@ -32,6 +32,47 @@ async function saveCourse(page: Page, form: ReturnType<Page['locator']>, outcome
   await expect(page.getByText(TOAST[outcome])).toBeVisible({ timeout: 30_000 });
 }
 
+// A 2-second WebM clip recorded from a canvas in the page: the test Chromium
+// can't decode H.264 or HEVC, so a phone video can't be used here
+async function recordClip(page: Page): Promise<Buffer> {
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 360;
+    const ctx = canvas.getContext('2d')!;
+    const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: 'video/webm' });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    const stopped = new Promise((resolve) => (recorder.onstop = resolve));
+    recorder.start();
+    const start = performance.now();
+    await new Promise<void>((resolve) => {
+      const frame = () => {
+        const t = performance.now() - start;
+        ctx.fillStyle = '#1400F6';
+        ctx.fillRect(0, 0, 640, 360);
+        ctx.fillStyle = '#ffd23f';
+        ctx.fillRect((t / 5) % 560, 140, 80, 80);
+        if (t < 2000) requestAnimationFrame(frame);
+        else resolve();
+      };
+      frame();
+    });
+    recorder.stop();
+    await stopped;
+    return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));
+  });
+  return Buffer.from(bytes);
+}
+
+async function canEncodeH264(page: Page): Promise<boolean> {
+  return page.evaluate(async () => {
+    if (typeof VideoEncoder === 'undefined') return false;
+    const { supported } = await VideoEncoder.isConfigSupported({ codec: 'avc1.42001f', width: 640, height: 360 });
+    return Boolean(supported);
+  });
+}
+
 async function setYouTubeLink(page: Page, url: string) {
   const { form, slug } = await openCourse(page);
   await form.locator('input[name=videoUrl]').fill(url);
@@ -54,5 +95,67 @@ test.describe('Course videos', () => {
     await expect(reopened.form.locator('input[name=videoUrl]')).toHaveValue(`https://youtu.be/${YOUTUBE_ID}`);
 
     await setYouTubeLink(page, '');
+  });
+
+  test('the course page shows the YouTube video, then the robot again without a speaker button', async ({ page }) => {
+    const slug = await setYouTubeLink(page, `https://www.youtube.com/shorts/${YOUTUBE_ID}`);
+    await page.goto(`/en/course/${slug}`);
+    const play = page.getByRole('button', { name: 'Play the course video' });
+    await expect(play).toBeVisible();
+    await expect(page.locator(`img[src*="i.ytimg.com/vi/${YOUTUBE_ID}"]`)).toBeVisible();
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await play.click();
+    await expect(page.locator(`iframe[src^="https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}"]`)).toBeVisible();
+
+    await setYouTubeLink(page, '');
+    await page.goto(`/en/course/${slug}`);
+    await expect(page.getByRole('button', { name: 'Play the course video' })).toHaveCount(0);
+    await expect(page.locator('canvas').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /hear the description|mute/i })).toHaveCount(0);
+  });
+
+  test('an uploaded video replaces the robot, and removing it brings the robot back', async ({ page }) => {
+    const { form, slug } = await openCourse(page);
+    test.skip(!(await canEncodeH264(page)), 'this Chromium cannot encode H.264');
+    const clip = await recordClip(page);
+
+    await form.getByLabel('Course video').setInputFiles({ name: 'clip.webm', mimeType: 'video/webm', buffer: clip });
+    await expect(form.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await expect(form.locator('video')).toBeVisible({ timeout: 60_000 });
+    await expect(form.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    await expect(form.locator('input[name=videoUrl]')).toBeDisabled();
+    await expect(form.getByText('Remove the uploaded video to use a YouTube link instead.')).toBeVisible();
+    const videoFile = await form.locator('input[name=videoFile]').inputValue();
+    expect(videoFile).toMatch(/^\/uploads\/courses\/\d+-video\.mp4$/);
+    const videoPoster = await form.locator('input[name=videoPoster]').inputValue();
+    expect(videoPoster).toMatch(/^\/uploads\/courses\/\d+-poster\.jpg$/);
+    await saveCourse(page, form);
+
+    await page.goto(`/en/course/${slug}`);
+    await expect(page.locator('video')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Play the course video' }).click();
+    await expect(page.locator(`video[src="${videoFile}"]`)).toBeVisible();
+
+    const reopened = await openCourse(page);
+    await reopened.form.getByRole('button', { name: 'Remove' }).click();
+    await expect(reopened.form.locator('input[name=videoUrl]')).toBeEnabled();
+    await saveCourse(page, reopened.form);
+
+    await page.goto(`/en/course/${slug}`);
+    await expect(page.getByRole('button', { name: 'Play the course video' })).toHaveCount(0);
+    await expect(page.locator('canvas').first()).toBeVisible();
+    expect((await page.request.get(videoFile)).status()).toBe(404);
+    expect((await page.request.get(videoPoster)).status()).toBe(404);
+  });
+
+  test('a YouTube link disables the upload', async ({ page }) => {
+    const { form } = await openCourse(page);
+    await form.locator('input[name=videoUrl]').fill(`https://youtu.be/${YOUTUBE_ID}`);
+    await expect(form.getByLabel('Course video')).toBeDisabled();
+    await expect(form.getByText('Clear the YouTube link to upload a video instead.')).toBeVisible();
+    await form.locator('input[name=videoUrl]').fill('https://www.facebook.com/watch?v=1');
+    await expect(form.getByText("This isn't a YouTube link")).toBeVisible();
+    await form.locator('input[name=videoUrl]').fill('');
+    await expect(form.getByLabel('Course video')).toBeEnabled();
   });
 });

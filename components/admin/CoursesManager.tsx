@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Plus, Sun, X } from 'lucide-react';
 import { upsertCourse, deleteCourse } from '@/lib/admin/actions';
+import CourseVideoField from '@/components/admin/CourseVideoField';
 import DeleteIconButton from '@/components/admin/DeleteIconButton';
 import CourseIconPreview from '@/components/admin/CourseIconPreview';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
@@ -146,6 +147,8 @@ function CourseFormFields({
   override?: CourseOverride;
 }) {
   const [summer, setSummer] = useState(Boolean(course.summer));
+  // Save waits while a video is being prepared or uploaded
+  const [videoBusy, setVideoBusy] = useState(false);
   const ageGroupLabel = ageGroups.find((g) => g.slug === course.ageGroupSlug)?.label.en ?? 'this age group';
   return (
     <form action={upsertCourse} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -393,14 +396,13 @@ function CourseFormFields({
       </div>
 
       <div className="sm:col-span-2">
-        <Field label="Video link (YouTube or Facebook, optional)">
-          <input
-            name="videoUrl"
-            defaultValue={course.videoUrl ?? ''}
-            placeholder="Video link (YouTube or Facebook, optional)"
-            className="w-full rounded-xl border border-ink/10 bg-slate-50 px-4 py-2.5 text-sm text-ink outline-none focus:border-ink/30"
-          />
-        </Field>
+        <CourseVideoField
+          videoFile={course.videoFile}
+          videoPoster={course.videoPoster}
+          videoPortrait={course.videoPortrait}
+          videoUrl={course.videoUrl}
+          onBusyChange={setVideoBusy}
+        />
       </div>
 
       <div className="sm:col-span-2">
@@ -420,7 +422,8 @@ function CourseFormFields({
 
       <div className="flex justify-end sm:col-span-2">
         <PendingSubmitButton
-          className="rounded-full bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white transition hover:bg-stone/90"
+          disabled={videoBusy}
+          className="rounded-full bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white transition hover:bg-stone/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isNew ? 'Add course' : 'Save'}
         </PendingSubmitButton>
