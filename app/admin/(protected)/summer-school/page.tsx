@@ -210,7 +210,7 @@ export default async function AdminSummerSchoolPage(props: { searchParams: Promi
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-xl font-semibold text-ink">Courses and groups</h2>
         <Link
-          href="/admin/courses?new=summer"
+          href="/admin/courses/new?summer=1"
           className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink transition hover:border-accent hover:text-accent"
         >
           <Plus className="h-4 w-4" />
@@ -255,7 +255,7 @@ export default async function AdminSummerSchoolPage(props: { searchParams: Promi
                         </div>
                         <div className="flex items-center gap-2">
                           <Link
-                            href={`/admin/courses?edit=${encodeURIComponent(course.slug)}`}
+                            href={`/admin/courses/${encodeURIComponent(course.slug)}`}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-50"
                           >
                             <Pencil className="h-3.5 w-3.5" />

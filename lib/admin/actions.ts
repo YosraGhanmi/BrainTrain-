@@ -890,7 +890,9 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   const seoTitle = localizedField(formData, 'seoTitle');
   const seoDescription = localizedField(formData, 'seoDescription');
 
-  if (!title.en || !ageGroupSlug || !video.ok) redirect('/admin/courses?error=1');
+  // Back to the course editor, the new course's own once it exists
+  const editorPath = (slug: string) => `/admin/courses/${encodeURIComponent(slug || 'new')}`;
+  if (!title.en || !ageGroupSlug || !video.ok) redirect(`${editorPath(existingSlug)}?error=1`);
   const videoFields = video.value;
 
   const content = (await readContent());
@@ -902,7 +904,7 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   const stored = existingSlug ? content.courses.find((c) => c.slug === existingSlug) : undefined;
   const missing = (url: string | undefined, old: string | undefined) => Boolean(url && url !== old && !uploadExists(url));
   if (missing(videoFields.videoFile, stored?.videoFile) || missing(videoFields.videoPoster, stored?.videoPoster)) {
-    redirect('/admin/courses?error=1');
+    redirect(`${editorPath(existingSlug)}?error=1`);
   }
 
   let slug: string;
@@ -996,7 +998,7 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   }
 
   revalidatePublicContent();
-  redirect(summer ? '/admin/summer-school?saved=1' : '/admin/courses?saved=1');
+  redirect(`${editorPath(slug)}?saved=1`);
 }
 
 export async function deleteCourse(slug: string): Promise<void> {

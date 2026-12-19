@@ -7,6 +7,9 @@ import { parseYouTubeUrl } from '@/lib/youtube';
 
 type Attached = { videoFile: string; videoPoster: string; portrait: boolean };
 
+// What the field holds right now, for a live preview of the course page
+export type CourseVideoValue = { attached: Attached | null; link: string };
+
 const ERRORS = {
   tooLong: 'This video is longer than 3 minutes. Course videos should be about 1 minute.',
   unreadable: "This browser can't read this video. Open the admin in Chrome or Edge.",
@@ -28,12 +31,14 @@ export default function CourseVideoField({
   videoPortrait,
   videoUrl,
   onBusyChange,
+  onChange,
 }: {
   videoFile?: string;
   videoPoster?: string;
   videoPortrait?: boolean;
   videoUrl?: string;
   onBusyChange: (busy: boolean) => void;
+  onChange?: (value: CourseVideoValue) => void;
 }) {
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -48,6 +53,7 @@ export default function CourseVideoField({
 
   const busy = phase !== 'idle';
   useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
+  useEffect(() => onChange?.({ attached, link }), [attached, link, onChange]);
   // Leaving the form mid-way stops the work
   useEffect(() => () => job.current?.abort(), []);
 
