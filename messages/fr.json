@@ -52,7 +52,7 @@
     "allAgeGroups": "Toutes les tranches d'âge",
     "keyFacts": "Le programme en chiffres",
     "perSession": "par séance",
-    "kidsMax": "enfants max",
+    "kidsMax": "enfants par groupe",
     "disciplines": "disciplines",
     "yearsOld": "ans",
     "sessions": "séances",
@@ -64,7 +64,8 @@
     "coursesTabs": "Cours de la {station}",
     "outcome": "À la fin de l'année",
     "skills": "Ce que votre enfant apprend",
-    "enrollIn": "S'inscrire en {course}"
+    "enrollIn": "S'inscrire en {course}",
+    "enroll": "S'inscrire"
   },
   "courses": {
     "seeMore": "Voir plus",
@@ -89,7 +90,7 @@
   "coursePage": {
     "playVideo": "Lancer la vidéo du cours",
     "lengthLabel": "durée",
-    "groupLabel": "enfants max",
+    "groupLabel": "enfants par groupe",
     "outcomeHeading": "À la fin de l'année",
     "outcomeHeadingSummer": "À la fin de l'été",
     "planMonthly": "Mensuel",
@@ -618,5 +619,12 @@
       "incorrectCode": "Code incorrect. Réessayez.",
       "confirm": "Confirmer"
     }
+  },
+  "notFound": {
+    "title": "Cette page s'est perdue en route",
+    "text": "La page que vous cherchez n'existe pas ou a été déplacée. On vous remet sur les rails.",
+    "home": "Retour à l'accueil",
+    "courses": "Voir les cours",
+    "metaTitle": "Page introuvable | Braintrain Academy"
   }
 }
