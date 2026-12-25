@@ -81,7 +81,7 @@ export default function FlipGallery({ images, label }: { images: string[]; label
 
   return (
     // Landscape, the shape of the photos themselves, inside a border that
-    // pulses blue to red (.about-pulse in globals.css)
+    // pulses blue to violet (.about-pulse in globals.css)
     <div className="relative aspect-[3/2] [perspective:900px]">
       <div aria-hidden="true" className="about-pulse pointer-events-none absolute -inset-2 rounded-[2.4rem] border-2 sm:-inset-2.5" />
       <div

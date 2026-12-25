@@ -71,12 +71,12 @@ function Robot({ transform, id }: { transform: string; id: string }) {
       <rect x="-50" y="-170" width="100" height="98" rx="28" fill={`url(#${id}body)`} />
       <rect x="-27" y="-146" width="40" height="30" rx="10" fill="#fff" opacity="0.92" />
       <circle cx="-16" cy="-131" r="4.5" fill="#3d7fff" />
-      <circle cx="1" cy="-131" r="4.5" fill="#ef4b4b" />
+      <circle cx="1" cy="-131" r="4.5" fill="#8b6cff" />
 
       {/* Neck, antenna and head */}
       <rect x="-13" y="-182" width="26" height="16" rx="5" fill="#0f1f4d" />
       <line x1="0" y1="-266" x2="0" y2="-288" stroke="#0f1f4d" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="0" cy="-293" r="9" fill="#ef4b4b" />
+      <circle cx="0" cy="-293" r="9" fill="#8b6cff" />
       <rect x="-70" y="-238" width="14" height="30" rx="7" fill="#3d7fff" />
       <rect x="56" y="-238" width="14" height="30" rx="7" fill="#3d7fff" />
       <rect x="-60" y="-268" width="120" height="92" rx="32" fill={`url(#${id}head)`} stroke="#9db4f2" strokeWidth="2.5" />
@@ -148,7 +148,7 @@ export default function FaqIllustration({ className }: { className?: string }) {
         <Robot transform="translate(384 436) scale(0.92)" id={id} />
       </g>
 
-      <QuestionMark transform="translate(476 86) scale(1.6)" color="#ef4b4b" />
+      <QuestionMark transform="translate(476 86) scale(1.6)" color="#8b6cff" />
       <QuestionMark transform="translate(546 112) scale(0.85)" color="#3d7fff" delay="-2s" />
       <QuestionMark transform="translate(292 76) scale(0.72)" color="#0b1a3a" delay="-4s" />
     </svg>

@@ -271,7 +271,7 @@ export default function PalmaresHero({ data }: { data: PalmaresHeroData }) {
         {/* On phones the "1re" comes first, then its caption, then the title */}
         <div className="order-2 lg:order-1">
           <div className="flex gap-1.5" aria-hidden="true">
-            <span className="h-1.5 w-[38px] rounded-full bg-[#e8303a]" />
+            <span className="h-1.5 w-[38px] rounded-full bg-[#8b6cff]" />
             <span className="h-1.5 w-[38px] rounded-full bg-white" />
             <span className="h-1.5 w-[38px] rounded-full" style={{ backgroundColor: GOLD }} />
           </div>

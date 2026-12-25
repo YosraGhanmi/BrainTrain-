@@ -128,7 +128,7 @@ export function BricksIllustration({ className }: Props) {
       <FloorShadow id={`${id}floor`} cy={103} rx={50} />
       <Brick x={8} y={66} w={50} h={32} studs={2} front="#ff8c42" top="#ffb27a" side="#d9661f" />
       <Brick x={20} y={34} w={50} h={32} studs={2} front="#ffbf3f" top="#ffd97f" side="#e09a1f" />
-      <Brick x={54} y={70} w={48} h={30} studs={2} front="#ef4b4b" top="#ff8a7a" side="#c42f2f" />
+      <Brick x={54} y={70} w={48} h={30} studs={2} front="#8b6cff" top="#b4a1ff" side="#6d4fe0" />
     </svg>
   );
 }

@@ -12,7 +12,7 @@ import type { LocalizedString } from '@/lib/content/types';
 // Each column's heading and bullets take one of the site's accents
 const BLUE = '#7b91f4';
 const ORANGE = '#ff8c42';
-const RED = '#ef4b4b';
+const VIOLET = '#8b6cff';
 
 function ColumnHeading({ color, children }: { color: string; children: React.ReactNode }) {
   return (
@@ -165,7 +165,7 @@ export default async function Footer() {
           </nav>
 
           <div>
-            <ColumnHeading color={RED}>{t('contactTitle')}</ColumnHeading>
+            <ColumnHeading color={VIOLET}>{t('contactTitle')}</ColumnHeading>
             <ul className="mt-6 space-y-4">
               {details.map(({ Icon, value, href }) => (
                 <li key={value}>
@@ -175,7 +175,7 @@ export default async function Footer() {
                     rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
                     className="flex items-start gap-3 text-sm font-medium text-white/70 transition hover:text-white"
                   >
-                    <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: RED }} strokeWidth={1.75} aria-hidden="true" />
+                    <Icon className="mt-0.5 h-4 w-4 shrink-0" style={{ color: VIOLET }} strokeWidth={1.75} aria-hidden="true" />
                     {value}
                   </a>
                 </li>
@@ -184,7 +184,7 @@ export default async function Footer() {
 
             {openingHours.length > 0 ? (
               <div className="mt-5 flex items-start gap-3 text-sm">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0" style={{ color: RED }} strokeWidth={1.75} aria-hidden="true" />
+                <Clock className="mt-0.5 h-4 w-4 shrink-0" style={{ color: VIOLET }} strokeWidth={1.75} aria-hidden="true" />
                 <div>
                   <h3 className="font-semibold text-white/85">{t('hoursTitle')}</h3>
                   <dl className="mt-1.5 space-y-1 text-white/60">

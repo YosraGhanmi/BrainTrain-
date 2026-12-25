@@ -185,7 +185,7 @@ export default function PreinscriptionForm({ locale, isFr, submitAction, courseG
                 >
                   <span
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors duration-300 ${
-                      active || complete ? 'bg-brand-red text-white' : 'bg-slate-100 text-slate-400'
+                      active || complete ? 'bg-brand-violet text-white' : 'bg-slate-100 text-slate-400'
                     }`}
                   >
                     {complete ? <Check className="h-4 w-4" aria-hidden="true" /> : item.number}
@@ -210,7 +210,7 @@ export default function PreinscriptionForm({ locale, isFr, submitAction, courseG
           aria-valuenow={step}
           aria-label={isFr ? 'Progression' : 'Progress'}
         >
-          <div className="h-full rounded-full bg-brand-red transition-[width] duration-500 ease-out" style={{ width: `${(step / steps.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-brand-violet transition-[width] duration-500 ease-out" style={{ width: `${(step / steps.length) * 100}%` }} />
         </div>
         <p className="mt-3 text-xs font-bold uppercase tracking-[0.15em] text-slate-400">
           {isFr ? 'Étape' : 'Step'} {step} / {steps.length} — {currentStep.title}

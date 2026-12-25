@@ -115,7 +115,7 @@ export default function MilestonesSection({ milestones, intro }: { milestones: T
       <div className="relative mx-auto mb-16 max-w-6xl space-y-10">
         <h2 className="text-display font-display font-semibold leading-[0.95] text-[#0b1a3a] sm:text-[clamp(3.5rem,6vw,6rem)]">
           {withStars(intro.heading[locale] || intro.heading.en, (part, key) => (
-            <span key={key} className="text-[#ef4b4b]">
+            <span key={key} className="text-[#8b6cff]">
               {part}
             </span>
           ))}

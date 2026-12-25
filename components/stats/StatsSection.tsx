@@ -39,14 +39,14 @@ export default function StatsSection({ achievementsImages }: { achievementsImage
         <div className="space-y-10">
           <h2 className="text-display font-display font-semibold leading-[0.95] text-[#0b1a3a] sm:text-[clamp(3.5rem,6vw,6rem)]">
             {t.rich('heading', {
-              hl: (chunks) => <span className="text-[#ef4b4b]">{chunks}</span>,
+              hl: (chunks) => <span className="text-[#8b6cff]">{chunks}</span>,
             })}
           </h2>
           {/* Same blue and red accents as the hero heading */}
           <p className="max-w-4xl text-lg leading-relaxed text-stone sm:text-xl md:text-2xl md:leading-relaxed">
             {t.rich('body', {
               b: (chunks) => <span className="font-semibold text-[#7b91f4]">{chunks}</span>,
-              hl: (chunks) => <span className="font-semibold text-[#ef4b4b]">{chunks}</span>,
+              hl: (chunks) => <span className="font-semibold text-[#8b6cff]">{chunks}</span>,
             })}
           </p>
           <Link

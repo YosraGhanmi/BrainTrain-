@@ -10,9 +10,9 @@ import VideoModal from '@/components/hero/VideoModal';
 import useActiveWhileVisible from '@/lib/hooks/useActiveWhileVisible';
 import type { HeroText, HeroVideo } from '@/lib/content/types';
 
-// The logo's blue (#283880) and red (#c83030), lifted so they still read on
-// the darkened video, where the logo's own navy would disappear
-const ACCENTS = ['#7b91f4', '#ef4b4b'];
+// The logo's blue (#283880), lifted so it still reads on the darkened video
+// where the logo's own navy would disappear, and the site's violet
+const ACCENTS = ['#7b91f4', '#8b6cff'];
 
 // One line per line break; *starred* words take the accents in turn
 function Headline({ text }: { text: string }) {

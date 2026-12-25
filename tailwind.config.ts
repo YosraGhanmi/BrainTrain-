@@ -34,7 +34,7 @@ const config: Config = {
         cta: '#ff8c42',
         gold: '#b8860b',
         // The logo's own colours
-        brand: { blue: '#283880', red: '#c83030' },
+        brand: { blue: '#283880', violet: '#6d4fe0' },
       },
       boxShadow: {
         soft: '0 20px 60px rgba(15, 23, 42, 0.08)',

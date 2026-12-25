@@ -277,7 +277,7 @@ export default function EventsHero({ data }: { data: EventsHeroData }) {
         <div aria-hidden="true" className="absolute left-1/2 top-1/2 h-[120%] w-[min(1100px,130%)] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(11,26,58,0.94),rgba(11,26,58,0.8)_55%,rgba(11,26,58,0)_100%)]" />
         <div className="relative max-w-3xl text-center">
           <div className="flex justify-center gap-1.5" aria-hidden="true">
-            <span className="h-1.5 w-[38px] rounded-full bg-[#e8303a]" />
+            <span className="h-1.5 w-[38px] rounded-full bg-[#8b6cff]" />
             <span className="h-1.5 w-[38px] rounded-full bg-white" />
             <span className="h-1.5 w-[38px] rounded-full" style={{ backgroundColor: GOLD }} />
           </div>

@@ -15,11 +15,11 @@ gsap.registerPlugin(ScrollTrigger);
 // The highlighter strokes, taking the logo's colours in turn
 const HIGHLIGHTS = [
   'bg-[linear-gradient(transparent_58%,rgba(61,127,255,0.22)_58%,rgba(61,127,255,0.22)_90%,transparent_90%)]',
-  'bg-[linear-gradient(transparent_58%,rgba(239,75,75,0.2)_58%,rgba(239,75,75,0.2)_90%,transparent_90%)]',
+  'bg-[linear-gradient(transparent_58%,rgba(139,108,255,0.2)_58%,rgba(139,108,255,0.2)_90%,transparent_90%)]',
 ];
 
 // Words wrapped in *stars* get a soft highlighter stroke under them,
-// alternating blue and red. `offset` carries the alternation on from the
+// alternating blue and violet. `offset` carries the alternation on from the
 // previous block, so it runs through the whole story.
 function Highlighted({ text, className, offset = 0 }: { text: string; className: string; offset?: number }) {
   return (
@@ -57,7 +57,7 @@ export default function AboutSection({ about, registerHref }: { about: AboutCont
   const eyebrow = text(about.eyebrow);
   const closing = text(about.closing);
   const heading = text(about.heading);
-  // Where each paragraph's highlights start in the blue/red alternation,
+  // Where each paragraph's highlights start in the blue/violet alternation,
   // carrying on after the heading's
   const counts = [starCount(heading), ...paragraphs.map(starCount)];
   const offsets = paragraphs.map((_, i) => counts.slice(0, i + 1).reduce((sum, n) => sum + n, 0));
@@ -118,8 +118,8 @@ export default function AboutSection({ about, registerHref }: { about: AboutCont
 
         <div>
           {eyebrow ? (
-            <p className="about-title flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-[#c83030]">
-              <span aria-hidden="true" className="h-px w-10 bg-[#ef4b4b]" />
+            <p className="about-title flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.35em] text-[#6d4fe0]">
+              <span aria-hidden="true" className="h-px w-10 bg-[#8b6cff]" />
               {eyebrow}
             </p>
           ) : null}
@@ -140,7 +140,7 @@ export default function AboutSection({ about, registerHref }: { about: AboutCont
 
           {closing ? (
             <p className="about-scene mt-10 flex items-start gap-4 font-display text-lg font-extrabold leading-snug text-[#0b1a3a] sm:text-2xl">
-              <span aria-hidden="true" className="mt-[0.65em] h-1 w-10 shrink-0 rounded-full bg-[#ef4b4b]" />
+              <span aria-hidden="true" className="mt-[0.65em] h-1 w-10 shrink-0 rounded-full bg-[#8b6cff]" />
               {closing}
             </p>
           ) : null}
@@ -161,7 +161,7 @@ export default function AboutSection({ about, registerHref }: { about: AboutCont
               className="group/btn inline-flex items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[#0b1a3a] py-3.5 pl-7 pr-3.5 text-sm font-bold uppercase tracking-wide text-white transition-all duration-200 hover:gap-4 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b1a3a]"
             >
               {tHero('register')}
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ef4b4b] transition-colors duration-200 group-hover/btn:bg-white group-hover/btn:text-accent">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#8b6cff] transition-colors duration-200 group-hover/btn:bg-white group-hover/btn:text-accent">
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </Link>

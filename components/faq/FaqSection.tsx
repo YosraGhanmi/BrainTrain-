@@ -124,7 +124,7 @@ export default function FaqSection({ faq }: { faq: FaqContent }) {
                             className="group/btn inline-flex items-center gap-3 rounded-full bg-[#0b1a3a] py-2.5 pl-6 pr-2.5 text-sm font-bold uppercase tracking-wide text-white transition-all duration-200 hover:gap-4 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b1a3a]"
                           >
                             {t('preinscription')}
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ef4b4b] transition-colors duration-200 group-hover/btn:bg-white group-hover/btn:text-accent">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#8b6cff] transition-colors duration-200 group-hover/btn:bg-white group-hover/btn:text-accent">
                               <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </span>
                           </Link>

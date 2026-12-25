@@ -163,15 +163,15 @@ section {
     box-shadow:
       0 0 0 2px rgba(59, 130, 246, 0.55),
       0 0 18px 2px rgba(59, 130, 246, 0.35),
-      0 0 30px 6px rgba(239, 68, 68, 0.18);
+      0 0 30px 6px rgba(139, 108, 255, 0.18);
   }
 
   .glow-border::after {
     box-shadow:
-      0 0 0 2px rgba(239, 68, 68, 0.55),
-      0 0 18px 2px rgba(239, 68, 68, 0.35),
+      0 0 0 2px rgba(139, 108, 255, 0.55),
+      0 0 18px 2px rgba(139, 108, 255, 0.35),
       0 0 30px 6px rgba(59, 130, 246, 0.18);
-    /* Half a cycle out of phase: red peaks while blue is gone. At rest
+    /* Half a cycle out of phase: violet peaks while blue is gone. At rest
        (reduced motion) only the blue ring shows. */
     animation-delay: -1.2s;
     opacity: 0;
@@ -218,7 +218,7 @@ section {
 }
 
 /* À propos: the border around the photo gallery pulses, a ring swelling
-   out and fading, its colour going from the logo's blue to its red and back */
+   out and fading, its colour going from blue to violet and back */
 @keyframes about-pulse {
   0% {
     border-color: #3d7fff;
@@ -228,11 +228,11 @@ section {
     box-shadow: 0 0 0 16px rgba(61, 127, 255, 0);
   }
   50% {
-    border-color: #ef4b4b;
-    box-shadow: 0 0 0 0 rgba(239, 75, 75, 0.45);
+    border-color: #8b6cff;
+    box-shadow: 0 0 0 0 rgba(139, 108, 255, 0.45);
   }
   95% {
-    box-shadow: 0 0 0 16px rgba(239, 75, 75, 0);
+    box-shadow: 0 0 0 16px rgba(139, 108, 255, 0);
   }
   100% {
     border-color: #3d7fff;
@@ -439,72 +439,6 @@ section {
   }
 }
 
-/* Courses page path: the line fills with colour as the page passes it, each
-   step's number pops in, its card slides in from the right and its photo is
-   wiped open. Same rule: without scroll-driven CSS, all is simply shown. */
-@keyframes path-line {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@keyframes path-dot {
-  0% {
-    transform: scale(0);
-  }
-  70% {
-    transform: scale(1.18);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes path-card {
-  from {
-    opacity: 0;
-    transform: translateX(72px) rotate(1.5deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes path-photo {
-  from {
-    clip-path: inset(0 100% 0 0 round 1.25rem);
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 1.25rem);
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .path-line {
-      animation: path-line linear both;
-      animation-timeline: view();
-      /* Filled down to the middle of the screen */
-      animation-range: cover 50vh cover calc(100% - 50vh);
-    }
-    .path-dot {
-      animation: path-dot linear both;
-      animation-timeline: view();
-      animation-range: entry 40% cover 30%;
-    }
-    .path-card {
-      animation: path-card linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 30%;
-    }
-    .path-photo {
-      animation: path-photo linear both;
-      animation-timeline: view();
-      animation-range: entry 30% cover 40%;
-    }
-  }
-}
-
 /* Courses page road: the road unrolls from the left, then its stops rise in
    one after another. Without motion everything is simply there. */
 @keyframes road-reveal {
@@ -611,47 +545,3 @@ section {
   }
 }
 
-/* Courses page opening photos: on hover a border in the stage's colour
-   (--photo-color) fades in around the photo and keeps turning. Without
-   motion it simply appears, still. */
-@property --photo-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-.photo-frame {
-  position: relative;
-  isolation: isolate;
-}
-.photo-frame::before {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: calc(1.75rem + 3px);
-  background: conic-gradient(
-    from var(--photo-angle),
-    var(--photo-color),
-    transparent 25%,
-    var(--photo-color) 50%,
-    transparent 75%,
-    var(--photo-color)
-  );
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.photo-frame:hover::before,
-.photo-frame:focus-visible::before {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .photo-frame:hover::before,
-  .photo-frame:focus-visible::before {
-    animation: photo-spin 3.5s linear infinite;
-  }
-}
-@keyframes photo-spin {
-  to {
-    --photo-angle: 360deg;
-  }
-}

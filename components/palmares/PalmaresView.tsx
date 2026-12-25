@@ -38,7 +38,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 type MedalLook = { light: string; mid: string; dark: string; text: string; ribbon: string; ribbonDark: string; glow: string };
 const MEDALS: Record<number, MedalLook> = {
   1: { light: '#fff3b0', mid: '#f5c542', dark: '#a8740a', text: '#6b4500', ribbon: '#3d5bd9', ribbonDark: '#243c9e', glow: 'rgba(245,197,66,0.55)' },
-  2: { light: '#ffffff', mid: '#d3d9e3', dark: '#7d8696', text: '#343b49', ribbon: '#ef4b4b', ribbonDark: '#b52a2a', glow: 'rgba(160,172,190,0.5)' },
+  2: { light: '#ffffff', mid: '#d3d9e3', dark: '#7d8696', text: '#343b49', ribbon: '#8b6cff', ribbonDark: '#5b3fd0', glow: 'rgba(160,172,190,0.5)' },
   3: { light: '#ffd9b8', mid: '#e3955c', dark: '#8f4a1c', text: '#4a2306', ribbon: '#2ec4b6', ribbonDark: '#178f84', glow: 'rgba(227,149,92,0.5)' },
 };
 const OTHER_MEDAL: MedalLook = { light: '#dfe7ff', mid: '#7b91f4', dark: '#2f4fd6', text: '#ffffff', ribbon: '#ff8c42', ribbonDark: '#d9560f', glow: 'rgba(61,127,255,0.4)' };
@@ -425,7 +425,7 @@ function VideoCard({ video, index }: { video: PalmaresViewData['videos'][number]
 const MEDIA_COLORS = [
   { accent: '#7b91f4', deep: '#283880' },
   { accent: '#ff8c42', deep: '#d9560f' },
-  { accent: '#ef4b4b', deep: '#c83030' },
+  { accent: '#8b6cff', deep: '#6d4fe0' },
   { accent: '#2ec4b6', deep: '#0f7f74' },
 ];
 

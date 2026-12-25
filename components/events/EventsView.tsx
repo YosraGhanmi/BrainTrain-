@@ -44,7 +44,7 @@ export type EventsViewData = {
 // The site's accents, one per story. `deep` is the readable shade for text on
 // the light page.
 const ACCENTS = [
-  { accent: '#ef4b4b', deep: '#c83030' },
+  { accent: '#8b6cff', deep: '#6d4fe0' },
   { accent: '#7b91f4', deep: '#283880' },
   { accent: '#2ec4b6', deep: '#0f7f74' },
   { accent: '#ff8c42', deep: '#d9560f' },
