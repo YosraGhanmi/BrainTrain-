@@ -1,11 +1,11 @@
 import crypto from 'crypto';
 import { signToken, verifyToken } from '@/lib/auth/signed-token';
 
-// Node's crypto module (not Edge-compatible), so this file is only ever
-// imported from Server Components / Server Actions / Route Handlers — never
-// from middleware, which runs on the Edge runtime.
+// Uses Node's crypto module. Proxy runs on Node.js in this Next.js version,
+// so proxy.ts can check the signature too (see adminGate there); whether a
+// session was signed out is checked against the database in lib/admin/guard.ts.
 export const SESSION_COOKIE_NAME = 'braintrain_admin_session';
-// Stateless, so it can't be revoked before it expires: kept short
+// Kept short; signing out revokes the session before then (lib/auth/admin-revocation.ts)
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 function envValue(name: 'ADMIN_SESSION_SECRET' | 'ADMIN_PASSWORD' | 'ADMIN_EMAIL'): string | null {
@@ -43,9 +43,20 @@ export function checkCredentials(email: string, password: string): boolean {
 }
 
 export function createSessionToken(): string {
-  return signToken('admin-session', {}, SESSION_TTL_MS);
+  // Each session has its own id, so signing out can revoke that one session
+  return signToken('admin-session', { jti: crypto.randomUUID() }, SESSION_TTL_MS);
+}
+
+export type AdminSessionClaims = { jti: string; exp: number };
+
+// The session's id and expiry when the token is genuine and current. Tokens
+// from before sessions had an id are refused: their holder signs in again.
+export function readSessionToken(token: string | undefined | null): AdminSessionClaims | null {
+  const claims = verifyToken('admin-session', token);
+  if (!claims || typeof claims.jti !== 'string' || !claims.jti || typeof claims.exp !== 'number') return null;
+  return { jti: claims.jti, exp: claims.exp };
 }
 
 export function verifySessionToken(token: string | undefined | null): boolean {
-  return verifyToken('admin-session', token) !== null;
+  return readSessionToken(token) !== null;
 }

@@ -36,7 +36,7 @@ import {
 import { captchaPasses } from '@/lib/captcha/turnstile';
 import { localizedPath } from '@/lib/portal-auth/guard';
 import { safeReturnPath, withReturnPath } from '@/lib/portal-auth/return-path';
-import { SESSION_COOKIE_NAME } from '@/lib/auth/session';
+import { endAdminSession } from '@/lib/auth/admin-revocation';
 import { SELECTED_CHILD_COOKIE } from '@/lib/portal-auth/selected-child';
 import { sendSms } from '@/lib/sms/send';
 import { sendEmail } from '@/lib/email/send';
@@ -314,8 +314,8 @@ export async function loginSecretary(formData: FormData): Promise<void> {
   if (profile!.isFrozen) redirect('/admin/login?role=secretary&error=frozen');
   await clearFailures(rules);
 
-  // Clear any leftover admin env-cookie so it doesn't take priority
-  (await cookies()).delete(SESSION_COOKIE_NAME);
+  // End any leftover admin session so it doesn't take priority
+  await endAdminSession();
   await createPortalSession(profile!.id);
   redirect('/admin');
 }

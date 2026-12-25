@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { verifySessionToken, SESSION_COOKIE_NAME } from '@/lib/auth/session';
+import { readSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth/session';
+import { isAdminSessionRevoked } from '@/lib/auth/admin-revocation';
 import { getPortalSessionUser } from '@/lib/portal-auth/session';
 
 export type AdminSessionInfo =
@@ -8,13 +9,15 @@ export type AdminSessionInfo =
   | { kind: 'secretary'; fullName: string; email: string };
 
 // Two independent auth mechanisms share the admin panel:
-//  - the single env-configured Admin, via the legacy stateless HMAC cookie
+//  - the single env-configured Admin, via a signed cookie; a signed-out
+//    session is refused even while its cookie has not expired
 //  - real Secretary accounts (User rows, role SECRETARY), via the same
 //    DB-backed portal session parents/teachers use — so freezing/deleting a
 //    secretary account from /admin/secretaries takes effect immediately.
 export async function getAdminSession(): Promise<AdminSessionInfo | null> {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  if (verifySessionToken(token)) return { kind: 'admin' };
+  const admin = readSessionToken(token);
+  if (admin && !(await isAdminSessionRevoked(admin.jti))) return { kind: 'admin' };
 
   const user = await getPortalSessionUser();
   if (user && user.role === 'SECRETARY') {

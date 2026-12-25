@@ -29,6 +29,17 @@ const nextConfig = {
           { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
         ],
       },
+      {
+        // The admin panel: never indexed, never framed, and no admin address
+        // (with its ids and filters) sent to other sites. Listed after the
+        // baseline so its values win.
+        source: '/admin/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'same-origin' },
+        ],
+      },
     ];
   },
 };

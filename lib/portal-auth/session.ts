@@ -5,7 +5,8 @@ import { mapPortalProfile } from '@/lib/db/portal-auth';
 import { signToken, verifyToken } from '@/lib/auth/signed-token';
 
 // Node's crypto module (not Edge-compatible) — server-only.
-export const PORTAL_SESSION_COOKIE_NAME = 'braintrain_portal_session';
+import { PORTAL_SESSION_COOKIE_NAME } from '@/lib/portal-auth/cookie-name';
+export { PORTAL_SESSION_COOKIE_NAME };
 const PORTAL_SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 // The cookie holds a random token; the database only keeps its sha256, so a
