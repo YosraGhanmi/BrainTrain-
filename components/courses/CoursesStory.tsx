@@ -3,8 +3,6 @@ import { Activity, Blocks, Bot, CircleAlert, Code2, Cpu, Flag, Lightbulb, MapPin
 import { getTranslations } from 'next-intl/server';
 import type { CoursesStoryContent, CoursesStoryPoint, LocalizedString } from '@/lib/content/types';
 import type { AppLocale } from '@/i18n/routing';
-import { roadPath } from '@/components/courses/road';
-import RoadWalker from '@/components/courses/RoadWalker';
 import StoryRoulette from '@/components/courses/StoryRoulette';
 import { HeroPicker, TrialLinks, type PickerGroup } from '@/components/courses/HeroAgeParts';
 import { CHAPTER_COLORS, Eyebrow, Highlighted, two } from '@/components/courses/story-parts';
@@ -33,81 +31,33 @@ const PROBLEM_TAGS = [
 
 type Chapter = { id: string; label: string; teaser: string };
 
-// The chapters as stops along a road. On larger screens the road crosses the
-// whole screen: straight from the left edge, winding through the stops, then
-// straight on to the right edge. On phones it runs straight down the side.
+// The chapters as stops on a thin line: a small ring in each stop's colour,
+// its name and line below. On larger screens the line runs from the first
+// ring to the last; on phones it runs down the side.
 function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }) {
-  const { d, ys } = roadPath(chapters.length);
-  // The road box is 60 units tall, drawn ROAD_PX tall: a stop's centre in px.
-  // The winding part starts and ends level at mid-height (30), where the
-  // straight stretches join it.
-  const ROAD_PX = 112;
-  const centre = (y: number) => (y / 60) * ROAD_PX;
-  const marker =
-    'flex items-center justify-center rounded-full font-display font-bold tabular-nums text-white transition duration-300 group-hover:-translate-y-1 group-hover:scale-[1.07]';
-  // The stop's own colour, with a soft glow of it underneath
-  const markerStyle = (c: Chapter) => {
-    const color = CHAPTER_COLORS[c.id] ?? '#0f1f4d';
-    return { backgroundColor: color, boxShadow: `0 0 0 5px #ffffff, 0 10px 26px -4px ${color}73` };
-  };
-  // The road's surface and its dashed centre line, for the straight stretches
-  const straight = 'absolute top-1/2 h-[22px] -translate-y-1/2 bg-navy';
-  const straightDashes =
-    'absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-[repeating-linear-gradient(to_right,rgba(255,255,255,0.85)_0_10px,transparent_10px_22px)]';
+  // The ring: hollow, in the stop's colour, on the page's grey so the line
+  // stops at its edge
+  const ring = (c: Chapter) => ({ borderColor: CHAPTER_COLORS[c.id] ?? '#0f1f4d' });
+  const ringClass =
+    'block h-[18px] w-[18px] shrink-0 rounded-full border-2 bg-[#f6f7f9] shadow-[0_0_0_6px_#f6f7f9] transition-transform duration-300 group-hover:scale-125';
 
   return (
     <nav aria-label={label} className="mx-auto mt-16 max-w-6xl lg:mt-24">
       <div className="relative hidden sm:block">
-        <div aria-hidden className="road-reveal absolute inset-x-0 top-0" style={{ height: ROAD_PX }}>
-          <span className={`${straight} right-full w-[50vw]`} style={{ top: centre(30) }}>
-            <span className={straightDashes} />
-          </span>
-          <svg viewBox="0 0 400 60" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-            <path d={d} fill="none" stroke="#0f1f4d" strokeWidth={22} vectorEffect="non-scaling-stroke" />
-            <path
-              d={d}
-              fill="none"
-              stroke="#ffffff"
-              strokeOpacity={0.85}
-              strokeWidth={2}
-              strokeDasharray="10 12"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-          <span className={`${straight} left-full w-[50vw]`} style={{ top: centre(30) }}>
-            <span className={straightDashes} />
-          </span>
-        </div>
-
-        {/* Before the stops, so he passes behind the circles */}
-        <RoadWalker count={chapters.length} roadHeight={ROAD_PX} />
-
-        <ol className="pointer-events-none relative grid" style={{ gridTemplateColumns: `repeat(${chapters.length}, minmax(0, 1fr))` }}>
+        <span
+          aria-hidden
+          className="road-reveal absolute top-[9px] h-px bg-navy/15"
+          style={{ left: `${50 / chapters.length}%`, right: `${50 / chapters.length}%` }}
+        />
+        <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${chapters.length}, minmax(0, 1fr))` }}>
           {chapters.map((c, i) => (
-            <li key={c.id} className="road-stop group px-2 lg:px-3" style={{ animationDelay: `${0.45 + i * 0.4}s` }}>
-              {/* The road strip lets taps through to the walker; only the
-                  circle and the text below it are links */}
-              <div className="relative" style={{ height: ROAD_PX }}>
-                <a
-                  href={`#${c.id}`}
-                  tabIndex={-1}
-                  aria-hidden
-                  className={`pointer-events-auto absolute left-1/2 -ml-9 h-[4.5rem] w-[4.5rem] text-[1.3rem] ${marker}`}
-                  style={{ top: centre(ys[i]) - 36, ...markerStyle(c) }}
-                >
-                  {two(i + 1)}
-                </a>
-              </div>
+            <li key={c.id} className="road-stop px-2 lg:px-3" style={{ animationDelay: `${0.3 + i * 0.25}s` }}>
               <a
                 href={`#${c.id}`}
-                className="pointer-events-auto mt-10 block rounded-2xl text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                className="group flex flex-col items-center rounded-2xl text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
               >
-                <span
-                  aria-hidden
-                  className="mx-auto mb-3 block h-1 w-8 rounded-full transition-all duration-300 group-hover:w-11"
-                  style={{ backgroundColor: CHAPTER_COLORS[c.id] }}
-                />
-                <span className="block font-display text-xl font-bold leading-tight text-navy lg:text-[1.375rem]">{c.label}</span>
+                <span aria-hidden className={ringClass} style={ring(c)} />
+                <span className="mt-8 block font-display text-xl font-bold leading-tight text-navy lg:text-[1.375rem]">{c.label}</span>
                 {c.teaser ? (
                   <span className="mx-auto mt-2 block max-w-[16.5rem] text-[0.95rem] leading-relaxed text-[#4b5163] lg:text-[0.97rem]">
                     {c.teaser}
@@ -119,20 +69,13 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
         </ol>
       </div>
 
-      {/* Phones: a straight road down the side */}
+      {/* Phones: the line down the side */}
       <ol className="relative space-y-8 sm:hidden">
-        <span aria-hidden className="absolute bottom-7 left-[24px] top-7 w-[18px] -translate-x-1/2 bg-navy">
-          <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(to_bottom,rgba(255,255,255,0.85)_0_10px,transparent_10px_22px)]" />
-        </span>
-        {chapters.map((c, i) => (
+        <span aria-hidden className="absolute bottom-3 left-[9px] top-3 w-px bg-navy/15" />
+        {chapters.map((c) => (
           <li key={c.id}>
-            <a href={`#${c.id}`} className="group flex items-center gap-5">
-              <span
-                className={`relative h-12 w-12 shrink-0 text-base ${marker}`}
-                style={{ ...markerStyle(c), boxShadow: `0 0 0 5px #f6f7f9, 0 8px 20px -4px ${CHAPTER_COLORS[c.id]}73` }}
-              >
-                {two(i + 1)}
-              </span>
+            <a href={`#${c.id}`} className="group flex items-start gap-5">
+              <span aria-hidden className={`relative mt-1.5 ${ringClass}`} style={ring(c)} />
               <span className="min-w-0">
                 <span className="block font-display text-xl font-bold leading-tight text-navy">{c.label}</span>
                 {c.teaser ? <span className="mt-0.5 block text-[0.95rem] leading-normal text-[#4b5163]">{c.teaser}</span> : null}
