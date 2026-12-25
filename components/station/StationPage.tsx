@@ -195,7 +195,6 @@ export default async function StationPage({
             <CourseExplorer
               courses={explorer}
               tabsLabel={t('coursesTabs', { station: station || label })}
-              stationLabel={stage}
               outcomeLabel={t('outcome')}
               skillsLabel={t('skills')}
             />
