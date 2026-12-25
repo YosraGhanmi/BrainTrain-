@@ -7,6 +7,9 @@ import Captcha from '@/components/security/Captcha';
 import { captchaSiteKey } from '@/lib/captcha/turnstile';
 import type { AppLocale } from '@/i18n/routing';
 
+// Reads the URL parameters (?error=captcha) on every request
+export const dynamic = 'force-dynamic';
+
 export default async function ForgotPasswordPage(props: {
   params: Promise<{ locale: AppLocale }>;
   searchParams: Promise<{ error?: string }>;
