@@ -13,6 +13,8 @@ import { coursePalette } from '@/lib/color';
 import { getIcon } from '@/lib/content/icons';
 import { splitStage } from '@/lib/content/station';
 import { STATION_PAGE_TEXT_KEYS, type StationPageContent, type StationPageTextKey } from '@/lib/content/types';
+import CtaSpheres from '@/components/station/CtaSpheres';
+import { stationFont } from '@/components/station/font';
 import styles from '@/components/station/station.module.css';
 
 // The admin's editor for an age group shown as one page: the page as
@@ -34,7 +36,6 @@ export type StationEditorCourse = {
 };
 
 const LANG_NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' };
-
 const PAGE_FIELDS: Record<PageKey, string> = {
   heading: 'pageHeading',
   intro: 'pageIntro',
@@ -248,7 +249,7 @@ export default function StationEditor({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
 
-        <div className={styles.page} style={{ '--station': color } as CSSProperties}>
+        <div className={`${styles.page} ${stationFont.variable}`} style={{ '--station': color } as CSSProperties}>
           {/* Hero */}
           {/* No site menu bar above it here, so less room at the top */}
           <section className={styles.hero} style={{ paddingTop: 32 }}>
@@ -257,9 +258,8 @@ export default function StationEditor({
                 <ArrowLeft aria-hidden strokeWidth={2.2} />
                 {lang === 'en' ? 'All age groups' : 'Toutes les tranches d’âge'}
               </span>
-              <div className={styles.heroGrid}>
+              <div className={`${styles.heroGrid} ${shownVideo ? '' : styles.heroGridPhoto}`}>
                 <div>
-                  <p className={styles.eyebrow}>{[stage[lang] || stage.en, label[lang] || label.en].filter(Boolean).join(' · ')}</p>
                   <h1>
                     {pageText(
                       'heading',
@@ -274,10 +274,10 @@ export default function StationEditor({
                   <dl className={styles.stats}>
                     <div>
                       <dt>{lang === 'en' ? 'per session' : 'par séance'}</dt>
-                      <dd>{facts.sessionHours}</dd>
+                      <dd data-long={facts.sessionHours.length > 5 || undefined}>{facts.sessionHours}</dd>
                     </div>
                     <div>
-                      <dt>{lang === 'en' ? 'kids max' : 'enfants max'}</dt>
+                      <dt>{lang === 'en' ? 'kids per group' : 'enfants par groupe'}</dt>
                       <dd>{facts.groupSize}</dd>
                     </div>
                     <div>
@@ -303,14 +303,14 @@ export default function StationEditor({
                 </div>
 
                 <div className={styles.videoCol}>
-                  <div className="flex w-[376px] max-w-full flex-col">
-                  <div className={styles.videoStage}>
-                    <div className={styles.videoFrame}>
+                  <div className={`flex max-w-full flex-col ${shownVideo ? 'w-[376px]' : 'ml-auto w-full max-w-[580px]'}`}>
+                  <div className={shownVideo ? styles.videoStage : styles.photoStage}>
+                    <div className={shownVideo ? styles.videoFrame : 'relative'}>
                       {shownVideo ? (
                         <video key={shownVideo.videoFile} src={shownVideo.videoFile} poster={shownVideo.videoPoster || undefined} controls preload="metadata" />
                       ) : image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={image} alt="" />
+                        <img src={image} alt="" className={styles.photo} />
                       ) : null}
                       {!video.attached ? (
                         <span className="pointer-events-none absolute inset-x-3 top-3 rounded-xl bg-white/95 px-3 py-2 text-xs font-semibold text-navy shadow">
@@ -320,7 +320,7 @@ export default function StationEditor({
                         </span>
                       ) : null}
                     </div>
-                    <div className={styles.caption}>
+                    <div className={styles.caption} title="Shown under the coach video">
                       <div className={styles.captionLeft}>
                         <span aria-hidden className={styles.captionDot} />
                         <div>
@@ -412,7 +412,6 @@ export default function StationEditor({
                 {plans.map((plan, i) => (
                   <div key={i} className={styles.payCard}>
                     <div className={styles.payTop}>
-                      <span className={styles.payNum}>{String(i + 1).padStart(2, '0')}</span>
                       <span aria-hidden className={`${styles.rhythm} ${[styles.rhythm1, styles.rhythm2, styles.rhythm3][i] ?? ''}`}>
                         {Array.from({ length: [6, 3, 1][i] ?? 1 }, (_, n) => (
                           <i key={n} />
@@ -454,18 +453,22 @@ export default function StationEditor({
           <section className={styles.cta}>
             <div className={styles.wrap}>
               <div className={styles.ctaBand}>
-                <p className={`${styles.eyebrow} ${styles.eyebrowCenter}`}>{stage[lang] || stage.en}</p>
-                <h2>{sharedText('ctaHeading', 'Last call to action: heading', 'Heading')}</h2>
-                <p className={styles.ctaText}>{sharedText('ctaText', 'Last call to action: text', 'A line under the heading')}</p>
-                <div className={styles.ctaButtons}>
-                  <span className={styles.trial}>
-                    <WhatsAppIcon />
-                    {lang === 'en' ? 'Book a free trial class' : 'Réserver une séance d’essai gratuite'}
-                  </span>
-                  <span className={styles.levelLink}>
-                    <strong>{lang === 'en' ? 'Book a level test' : 'Réserver un test de niveau'}</strong>
-                    <ArrowRight aria-hidden strokeWidth={2.4} />
-                  </span>
+                {/* Glossy spheres, one lit in the age group colour */}
+                <CtaSpheres />
+                <div className={styles.ctaContent}>
+                  <p className={styles.ctaEyebrow}>{stage[lang] || stage.en}</p>
+                  <h2>{sharedText('ctaHeading', 'Last call to action: heading', 'Heading')}</h2>
+                  <p className={styles.ctaText}>{sharedText('ctaText', 'Last call to action: text', 'A line under the heading')}</p>
+                  <div className={styles.ctaButtons}>
+                    <span className={styles.trial}>
+                      <WhatsAppIcon />
+                      {lang === 'en' ? 'Book a free trial class' : 'Réserver une séance d’essai gratuite'}
+                    </span>
+                    <span className={styles.levelLink}>
+                      <strong>{lang === 'en' ? 'Book a level test' : 'Réserver un test de niveau'}</strong>
+                      <ArrowRight aria-hidden strokeWidth={2.4} />
+                    </span>
+                  </div>
                 </div>
                 <div className={styles.contact}>
                   {contact.phone ? (

@@ -32,3 +32,17 @@ export function coursePath(
     ? `/courses/${course.ageGroupSlug}?course=${encodeURIComponent(courseKey(course.slug, course.ageGroupSlug))}#courses`
     : `/course/${course.slug}?age=${course.ageGroupSlug}`;
 }
+
+// 2 → "2h", 1.5 → "1h30"
+export function formatHours(h: number): string {
+  return Number.isInteger(h) ? `${h}h` : `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+}
+
+// The session length of a station's courses for its hero: one value when
+// they all agree, else the range ("1h30–2h")
+export function sessionLengthSpan(courseHours: number[], standard: number): string {
+  if (courseHours.length === 0) return formatHours(standard);
+  const min = Math.min(...courseHours);
+  const max = Math.max(...courseHours);
+  return min === max ? formatHours(min) : `${formatHours(min)}–${formatHours(max)}`;
+}

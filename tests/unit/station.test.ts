@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ageSpan, courseKey, coursePath, splitStage } from '../../lib/content/station';
+import { ageSpan, courseKey, coursePath, formatHours, sessionLengthSpan, splitStage } from '../../lib/content/station';
 import { fillAge, whatsappMessageHref } from '../../lib/contact/whatsapp';
 
 test('a station name splits into its number and its name', () => {
@@ -43,4 +43,11 @@ test('the WhatsApp message names the age group, or drops the placeholder', () =>
   assert.equal(fillAge(template, null), 'Hello, I would like to book a free trial class for my child.');
   assert.equal(whatsappMessageHref('58 996 112', 'Hi'), 'https://wa.me/21658996112?text=Hi');
   assert.equal(whatsappMessageHref('', 'Hi'), null);
+});
+
+test("a station's session length is one value, or the range when its courses differ", () => {
+  assert.equal(formatHours(1.5), '1h30');
+  assert.equal(sessionLengthSpan([2, 2], 2), '2h');
+  assert.equal(sessionLengthSpan([1.5, 2], 2), '1h30–2h');
+  assert.equal(sessionLengthSpan([], 2), '2h');
 });

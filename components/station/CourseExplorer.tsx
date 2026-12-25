@@ -20,6 +20,8 @@ export type ExplorerCourse = {
   facts: { value: string; label: string }[];
   enrollHref: string;
   enrollLabel: string;
+  // The button's full name for screen readers: "Enroll in Robotics"
+  enrollAria: string;
   palette: { accent: string; tint: string; tint2: string; border: string };
   art: ReactNode;
 };
@@ -156,47 +158,53 @@ export default function CourseExplorer({
             style={colours(c.palette)}
           >
             <div className={styles.panelText}>
-              <p className={styles.kicker}>
-                <span aria-hidden className={styles.kickerDot} />
-                {c.name}
-                {stationLabel ? (
-                  <>
-                    <span aria-hidden className={styles.kickerSep}>
-                      ·
-                    </span>
-                    <span className={styles.kickerSub}>{stationLabel}</span>
-                  </>
-                ) : null}
-              </p>
-              {c.tagline.before || c.tagline.accent ? (
-                <h3 className={styles.tagline}>
-                  {c.tagline.before}
-                  {c.tagline.accent ? <em>{c.tagline.accent}</em> : null}
-                  {c.tagline.after}
-                </h3>
-              ) : (
-                <h3 className={styles.tagline}>{c.name}</h3>
-              )}
-              {c.description ? <p className={styles.desc}>{c.description}</p> : null}
-              {c.outcome ? (
-                <div className={styles.outcome}>
-                  <span className={styles.label}>{outcomeLabel}</span>
-                  <p>{c.outcome}</p>
-                </div>
-              ) : null}
-              {c.skills.length ? (
-                <div className={styles.skills}>
-                  <span className={styles.label}>{skillsLabel}</span>
-                  <ul>
-                    {c.skills.map((skill, i) => (
-                      <li key={i}>
-                        <span aria-hidden className={styles.check}>
-                          <Check strokeWidth={3} />
-                        </span>
-                        <span>{skill}</span>
-                      </li>
-                    ))}
-                  </ul>
+              <div className={styles.panelIntro}>
+                <p className={styles.kicker}>
+                  <span aria-hidden className={styles.kickerDot} />
+                  {c.name}
+                  {stationLabel ? (
+                    <>
+                      <span aria-hidden className={styles.kickerSep}>
+                        ·
+                      </span>
+                      <span className={styles.kickerSub}>{stationLabel}</span>
+                    </>
+                  ) : null}
+                </p>
+                {c.tagline.before || c.tagline.accent ? (
+                  <h3 className={styles.tagline}>
+                    {c.tagline.before}
+                    {c.tagline.accent ? <em>{c.tagline.accent}</em> : null}
+                    {c.tagline.after}
+                  </h3>
+                ) : (
+                  <h3 className={styles.tagline}>{c.name}</h3>
+                )}
+                {c.description ? <p className={styles.desc}>{c.description}</p> : null}
+              </div>
+              {c.outcome || c.skills.length ? (
+                <div className={styles.panelDetails}>
+                  {c.outcome ? (
+                    <div className={styles.outcome}>
+                      <span className={styles.label}>{outcomeLabel}</span>
+                      <p>{c.outcome}</p>
+                    </div>
+                  ) : null}
+                  {c.skills.length ? (
+                    <div className={styles.skills}>
+                      <span className={styles.label}>{skillsLabel}</span>
+                      <ul>
+                        {c.skills.map((skill, i) => (
+                          <li key={i}>
+                            <span aria-hidden className={styles.check}>
+                              <Check strokeWidth={3} />
+                            </span>
+                            <span>{skill}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -210,17 +218,10 @@ export default function CourseExplorer({
                   </div>
                 ))}
               </dl>
-              <Link className={styles.enroll} href={c.enrollHref}>
+              <Link className={styles.enroll} href={c.enrollHref} aria-label={c.enrollAria}>
                 {c.enrollLabel}
                 <ArrowRight aria-hidden strokeWidth={2.4} />
               </Link>
-            </div>
-
-            <div className={styles.visual} aria-hidden>
-              <span className={styles.blob} />
-              <span className={styles.disc} />
-              <span className={styles.ring} />
-              <span className={styles.art}>{c.art}</span>
             </div>
           </article>
         ))}

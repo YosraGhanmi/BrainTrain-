@@ -9,7 +9,16 @@ import { DEFAULT_HOLIDAY_CAMP, normalizeHolidayCamp } from './holiday-camp';
 import type { SiteContent, HeroVideo, HeroText, ProgramCard, MethodContent, AboutContent, ContactContent, FaqContent, ProgramKey, LocalizedString, StatEntry, TimelineEntry, CourseEntry, AgeGroupEntry, NewsPost, CalendarEvent, ClassFormat, SummerSchoolSettings, PalmaresContent, EventsContent, CoursesStoryContent, CoursesStoryTextKey, StationPageContent, StationPageTextKey } from './types';
 
 // See migrate() below
-const CONTENT_REVISION = 1;
+const CONTENT_REVISION = 2;
+// Age group page headings and intros (English) used before revision 2
+const EARLIER_PAGE_TEXTS = [
+  'First steps into technology, *one discovery at a time*',
+  'Emotions, ideas, structures and simple robots, explored through play with a coach by their side.',
+  'Code, build and invent *their own projects*',
+  'Robotics, coding and entrepreneurship basics through hands-on, playful projects.',
+  'Lead projects that *prepare them for what comes next*',
+  'Advanced Python, robotics and entrepreneurship to prepare teens for real-world challenges.',
+];
 // The age groups' names before they became stations, in both languages
 const OLD_STAGE_NAMES = ['Little Explorers', 'Young Builders', 'Inventors', 'Innovators', 'Les petits explorateurs', 'Les jeunes bâtisseurs', 'Les inventeurs', 'Les innovateurs'];
 // No red anywhere on the site: course colours that were red become violet
@@ -1488,10 +1497,10 @@ const DEFAULT_CONTENT: SiteContent = {
       maxAge: 5,
       stage: { en: 'Station 1 · Discover', fr: 'Station 1 · Discover' },
       color: '#8b6cff',
-      singlePage: false,
+      singlePage: true,
       page: {
-        heading: { en: "First steps into technology, *one discovery at a time*", fr: "Premiers pas dans la technologie, *une découverte à la fois*" },
-        intro: { en: "Emotions, ideas, structures and simple robots, explored through play with a coach by their side.", fr: "Émotions, idées, structures et petits robots, explorés en jouant, avec un coach à leurs côtés." },
+        heading: { en: "Explore technology *through play*", fr: "Explorer la technologie *en jouant*" },
+        intro: { en: "Emotional intelligence games and tech discovery: two playful programmes on one page.", fr: "Jeux d'intelligence émotionnelle et découverte de la technologie : deux programmes ludiques sur une seule page." },
         videoTitle: { en: '', fr: '' },
         videoSubtitle: { en: '', fr: '' },
       },
@@ -1509,10 +1518,10 @@ const DEFAULT_CONTENT: SiteContent = {
       maxAge: 9,
       stage: { en: 'Station 2 · Create', fr: 'Station 2 · Create' },
       color: '#2f6fe8',
-      singlePage: false,
+      singlePage: true,
       page: {
-        heading: { en: "Code, build and invent *their own projects*", fr: "Coder, construire et inventer *leurs propres projets*" },
-        intro: { en: "Robotics, coding and entrepreneurship basics through hands-on, playful projects.", fr: "Les bases de la robotique, de la programmation et de l’entrepreneuriat, à travers des projets pratiques et ludiques." },
+        heading: { en: "Invent, code and create *their own projects*", fr: "Inventer, coder et créer *leurs propres projets*" },
+        intro: { en: "Robotics, coding, entrepreneurship and emotional intelligence: four creative programmes on one page.", fr: "Robotique, programmation, entrepreneuriat et intelligence émotionnelle : quatre programmes créatifs sur une seule page." },
         videoTitle: { en: '', fr: '' },
         videoSubtitle: { en: '', fr: '' },
       },
@@ -1551,10 +1560,10 @@ const DEFAULT_CONTENT: SiteContent = {
       maxAge: 18,
       stage: { en: 'Station 4 · Lead', fr: 'Station 4 · Lead' },
       color: '#0f9a8c',
-      singlePage: false,
+      singlePage: true,
       page: {
-        heading: { en: "Lead projects that *prepare them for what comes next*", fr: "Mener des projets qui *préparent la suite*" },
-        intro: { en: "Advanced Python, robotics and entrepreneurship to prepare teens for real-world challenges.", fr: "Python avancé, robotique et entrepreneuriat pour préparer les adolescents aux défis du monde réel." },
+        heading: { en: "Lead projects that make *a real impact*", fr: "Mener des projets qui ont *un vrai impact*" },
+        intro: { en: "Robotics, Python and entrepreneurship: three advanced programmes on one page.", fr: "Robotique, Python et entrepreneuriat : trois programmes avancés sur une seule page." },
         videoTitle: { en: '', fr: '' },
         videoSubtitle: { en: '', fr: '' },
       },
@@ -1614,6 +1623,26 @@ function migrate(raw: Partial<SiteContent>): Partial<SiteContent> {
       next.courses = raw.courses.map((c: any) =>
         RED_COURSE_COLORS.includes(String(c.color ?? '').toLowerCase()) ? { ...c, color: VIOLET } : c,
       );
+    }
+  }
+
+  if (revision < 2) {
+    // Every age group of the site moves to the one-page layout (10-13 had
+    // it already); one added from the admin keeps its own setting
+    const groups = next.ageGroups ?? raw.ageGroups;
+    if (Array.isArray(groups)) {
+      next.ageGroups = groups.map((g: any) => {
+        const fallback = DEFAULT_CONTENT.ageGroups.find((d) => d.slug === g.slug);
+        if (!fallback) return g;
+        // The page heading and intro written before, where never changed
+        // from the admin, give way to the new ones
+        const page = { ...(g.page ?? {}) };
+        for (const key of ['heading', 'intro'] as const) {
+          const saved = toLocalized(page[key], { en: '', fr: '' });
+          if (!saved.en || EARLIER_PAGE_TEXTS.includes(saved.en)) page[key] = fallback.page[key];
+        }
+        return { ...g, singlePage: true, page };
+      });
     }
   }
 

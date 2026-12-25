@@ -6,17 +6,17 @@ import { WhatsAppIcon } from '@/components/courses/HeroAgeParts';
 import { CourseArt } from '@/components/illustrations/CourseIllustration';
 import CoachVideo from '@/components/station/CoachVideo';
 import CourseExplorer, { type ExplorerCourse } from '@/components/station/CourseExplorer';
+import CtaSpheres from '@/components/station/CtaSpheres';
+import LiquidCarveButton from '@/components/station/LiquidCarveButton';
 import { coursePalette } from '@/lib/color';
 import { fillAge, whatsappMessageHref } from '@/lib/contact/whatsapp';
 import { getIcon } from '@/lib/content/icons';
-import { ageSpan, courseKey, splitStage } from '@/lib/content/station';
+import { ageSpan, courseKey, formatHours as hours, sessionLengthSpan, splitStage } from '@/lib/content/station';
 import type { AgeGroupEntry, CourseEntry, LocalizedString, SiteContent } from '@/lib/content/types';
 import { courseRegisterHref } from '@/lib/preinscription/course-link';
 import type { AppLocale } from '@/i18n/routing';
+import { stationFont } from './font';
 import styles from './station.module.css';
-
-// 2 → "2h", 1.5 → "1h30"
-const hours = (h: number) => (Number.isInteger(h) ? `${h}h` : `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`);
 
 // "Dream up a robot... *then bring it to life.*": the starred part apart
 function splitTagline(tagline: string): ExplorerCourse['tagline'] {
@@ -89,23 +89,28 @@ export default async function StationPage({
         { value: ages, label: t('yearsOld') },
       ],
       enrollHref: courseRegisterHref(routeToForm, c.slug, `/courses/${group.slug}`),
-      enrollLabel: t('enrollIn', { course: name }),
+      enrollLabel: t('enroll'),
+      enrollAria: t('enrollIn', { course: name }),
       palette: coursePalette(c.color),
       art: <CourseArt icon={getIcon(c.icon)} color={c.color} />,
     };
   });
 
   const trialButton = trialHref ? (
-    <a className={styles.trial} href={trialHref} target="_blank" rel="noopener noreferrer">
+    <LiquidCarveButton className={styles.trial} href={trialHref}>
       <WhatsAppIcon />
       {t('bookTrial')}
-    </a>
+    </LiquidCarveButton>
   ) : null;
 
+  const sessionSpan = sessionLengthSpan(
+    courses.map((c) => c.sessionHours ?? classFormat.sessionHours),
+    classFormat.sessionHours,
+  );
   const street = [contact.address.street, contact.address.city].filter(Boolean).join(', ');
 
   return (
-    <div className={styles.page} style={{ '--station': group.color } as React.CSSProperties}>
+    <div className={`${styles.page} ${stationFont.variable}`} style={{ '--station': group.color } as React.CSSProperties}>
       {/* Hero: the age group, its key facts and the coach's video */}
       <section className={styles.hero}>
         <div className={styles.wrap}>
@@ -113,9 +118,8 @@ export default async function StationPage({
             <ArrowLeft aria-hidden strokeWidth={2.2} />
             {t('allAgeGroups')}
           </Link>
-          <div className={styles.heroGrid}>
+          <div className={`${styles.heroGrid} ${pageVideo?.videoFile ? '' : styles.heroGridPhoto}`}>
             <div>
-              <p className={styles.eyebrow}>{[stage, label].filter(Boolean).join(' · ')}</p>
               <h1>
                 <Accented text={text(group.page.heading) || label} />
               </h1>
@@ -124,7 +128,7 @@ export default async function StationPage({
               <dl className={styles.stats} aria-label={t('keyFacts')}>
                 <div>
                   <dt>{t('perSession')}</dt>
-                  <dd>{hours(classFormat.sessionHours)}</dd>
+                  <dd data-long={sessionSpan.length > 5 || undefined}>{sessionSpan}</dd>
                 </div>
                 <div>
                   <dt>{t('kidsMax')}</dt>
@@ -161,10 +165,17 @@ export default async function StationPage({
                   playLabel={t('playVideo')}
                 />
               ) : group.image ? (
-                <div className={styles.videoStage}>
-                  <div className={styles.videoFrame}>
-                    <Image src={group.image} alt="" fill sizes="340px" className="object-cover" priority />
-                  </div>
+                // No video yet: the photo, wide and whole (its own proportions)
+                <div className={styles.photoStage}>
+                  <Image
+                    src={group.image}
+                    alt=""
+                    width={0}
+                    height={0}
+                    sizes="(max-width: 960px) 100vw, 580px"
+                    className={styles.photo}
+                    priority
+                  />
                 </div>
               ) : null}
             </div>
@@ -209,7 +220,6 @@ export default async function StationPage({
               text(plan.title) ? (
                 <div key={i} className={styles.payCard}>
                   <div className={styles.payTop}>
-                    <span className={styles.payNum}>{String(i + 1).padStart(2, '0')}</span>
                     {/* Monthly: six dots; per term: three bars; the year: one */}
                     <span aria-hidden className={`${styles.rhythm} ${[styles.rhythm1, styles.rhythm2, styles.rhythm3][i] ?? ''}`}>
                       {Array.from({ length: [6, 3, 1][i] ?? 1 }, (_, n) => (
@@ -236,17 +246,21 @@ export default async function StationPage({
       <section className={styles.cta} aria-labelledby="cta-heading">
         <div className={styles.wrap}>
           <div className={`${styles.ctaBand} ${styles.reveal}`}>
-            {stage ? <p className={`${styles.eyebrow} ${styles.eyebrowCenter}`}>{stage}</p> : null}
-            <h2 id="cta-heading">{fill(stationPage.ctaHeading)}</h2>
-            {fill(stationPage.ctaText) ? <p className={styles.ctaText}>{fill(stationPage.ctaText)}</p> : null}
-            <div className={styles.ctaButtons}>
-              {trialButton}
-              {levelHref ? (
-                <a className={styles.levelLink} href={levelHref} target="_blank" rel="noopener noreferrer">
-                  <strong>{t('bookLevelTest')}</strong>
-                  <ArrowRight aria-hidden strokeWidth={2.4} />
-                </a>
-              ) : null}
+            {/* Glossy spheres, one lit in the age group colour */}
+            <CtaSpheres />
+            <div className={styles.ctaContent}>
+              {stage ? <p className={styles.ctaEyebrow}>{stage}</p> : null}
+              <h2 id="cta-heading">{fill(stationPage.ctaHeading)}</h2>
+              {fill(stationPage.ctaText) ? <p className={styles.ctaText}>{fill(stationPage.ctaText)}</p> : null}
+              <div className={styles.ctaButtons}>
+                {trialButton}
+                {levelHref ? (
+                  <a className={styles.levelLink} href={levelHref} target="_blank" rel="noopener noreferrer">
+                    <strong>{t('bookLevelTest')}</strong>
+                    <ArrowRight aria-hidden strokeWidth={2.4} />
+                  </a>
+                ) : null}
+              </div>
             </div>
             <div className={styles.contact}>
               {contact.phone.value ? (

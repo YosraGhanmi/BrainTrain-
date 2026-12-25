@@ -3,12 +3,9 @@ import { notFound, redirect } from 'next/navigation';
 import StationEditor from '@/components/admin/station-editor/StationEditor';
 import { requireAdminOnly } from '@/lib/admin/guard';
 import { readContent } from '@/lib/content/store';
-import { ageSpan } from '@/lib/content/station';
+import { ageSpan, formatHours as hours, sessionLengthSpan } from '@/lib/content/station';
 
 export const dynamic = 'force-dynamic';
-
-// 2 → "2h", 1.5 → "1h30"
-const hours = (h: number) => (Number.isInteger(h) ? `${h}h` : `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`);
 
 // An age group shown as one page, in the station page editor:
 // /admin/courses/station/<age group>
@@ -51,7 +48,7 @@ export default async function AdminStationEditorPage(props: {
         icon: c.icon,
       }))}
       facts={{
-        sessionHours: hours(classFormat.sessionHours),
+        sessionHours: sessionLengthSpan(courses.map((c) => c.sessionHours ?? classFormat.sessionHours), classFormat.sessionHours),
         groupSize: classFormat.maxGroupSize,
         ages: ageSpan(group.minAge, group.maxAge, group.label.en),
       }}
