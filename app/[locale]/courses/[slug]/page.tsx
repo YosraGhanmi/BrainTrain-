@@ -31,8 +31,20 @@ import { Link } from '@/i18n/navigation';
 import { courseRegisterHref } from '@/lib/preinscription/course-link';
 import { getDbPreinscriptionSetting } from '@/lib/db/preinscriptions';
 import { getAgeGroup, getCoursesForAgeGroup } from '@/lib/coursesData';
+import StationPage from '@/components/station/StationPage';
+import { readContent } from '@/lib/content/store';
+import { offeredCourses } from '@/lib/content/summer';
+import type { AgeGroupEntry, CourseEntry, SiteContent } from '@/lib/content/types';
 import type { AppLocale } from '@/i18n/routing';
 import { absoluteUrl, localeAlternates } from '@/lib/seo';
+
+// An age group shown as one page (Station 3 · Engineer): its school-year
+// courses, summer ones left out, as they keep their own pages
+function stationOf(content: SiteContent, slug: string): { group: AgeGroupEntry; courses: CourseEntry[] } | null {
+  const group = content.ageGroups.find((g) => g.slug === slug);
+  if (!group?.singlePage) return null;
+  return { group, courses: offeredCourses(content).filter((c) => c.ageGroupSlug === slug && !c.summer) };
+}
 
 export const revalidate = 300;
 
@@ -47,13 +59,18 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
   const group = await getAgeGroup(params.slug, params.locale);
   if (!group) return { title: params.locale === 'fr' ? 'Cours | Braintrain Academy' : 'Courses | Braintrain Academy' };
 
-  const title = params.locale === 'fr' ? `Cours ${group.label} | Braintrain Academy` : `${group.label} Courses | Braintrain Academy`;
+  const station = stationOf(await readContent(), params.slug);
+  const stationIntro = station ? station.group.page.intro[params.locale] || station.group.page.intro.en : '';
+  const title = station && group.stage
+    ? `${group.stage} (${group.label.replace(/(\d)\s*-\s*(\d)/, '$1–$2')}) | Braintrain Academy`
+    : params.locale === 'fr' ? `Cours ${group.label} | Braintrain Academy` : `${group.label} Courses | Braintrain Academy`;
+  const description = stationIntro || group.description;
   const path = `/courses/${params.slug}`;
   const url = absoluteUrl(params.locale, path);
 
   return {
     title,
-    description: group.description,
+    description,
     alternates: { canonical: url, languages: localeAlternates(path) },
     openGraph: { title, description: group.description, url, type: 'website' },
   };
@@ -91,6 +108,26 @@ export default async function AgeGroupCoursesPage(props: { params: Promise<{ slu
   const params = await props.params;
   const group = await getAgeGroup(params.slug, params.locale);
   if (!group) notFound();
+
+  const content = await readContent();
+  const station = stationOf(content, group.slug);
+  if (station) {
+    return (
+      <div className="flex min-h-screen flex-col text-ink">
+        <Navbar />
+        <main className="flex-1">
+          <StationPage
+            group={station.group}
+            courses={station.courses}
+            content={content}
+            routeToForm={await getDbPreinscriptionSetting()}
+            locale={params.locale}
+          />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   const [groupCourses, routeToForm] = await Promise.all([
     getCoursesForAgeGroup(group, params.locale),

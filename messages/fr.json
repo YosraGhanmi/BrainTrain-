@@ -40,12 +40,31 @@
     "events": "Notre parcours"
   },
   "coursesStory": {
-    "seePath": "Voir le parcours",
     "preregister": "Préinscription",
-    "step": "Étape {number}",
     "chapters": "Les parties de cette page",
-    "coursesIn": "Cours pour les {group}",
-    "seeCourses": "Voir les cours {group}"
+    "bookTrial": "Réserver une séance d'essai gratuite",
+    "bookLevelTest": "Réserver un test de niveau",
+    "smallGroups": "Petits groupes",
+    "seeCourses": "Voir les cours",
+    "pickAria": "Tranches d'âge"
+  },
+  "station": {
+    "allAgeGroups": "Toutes les tranches d'âge",
+    "keyFacts": "Le programme en chiffres",
+    "perSession": "par séance",
+    "kidsMax": "enfants max",
+    "disciplines": "disciplines",
+    "yearsOld": "ans",
+    "sessions": "séances",
+    "sessionsMeta": "{count} séances · {hours}",
+    "bookTrial": "Réserver une séance d'essai gratuite",
+    "alreadyExperienced": "Déjà de l’expérience ?",
+    "bookLevelTest": "Réserver un test de niveau",
+    "playVideo": "Lancer la vidéo du coach",
+    "coursesTabs": "Cours de la {station}",
+    "outcome": "À la fin de l'année",
+    "skills": "Ce que votre enfant apprend",
+    "enrollIn": "S'inscrire en {course}"
   },
   "courses": {
     "seeMore": "Voir plus",

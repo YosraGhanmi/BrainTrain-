@@ -1,6 +1,8 @@
 import { jsonLdScript } from '@/lib/json-ld';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { getPathname } from '@/i18n/navigation';
+import { courseKey } from '@/lib/content/station';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
 import CourseDetail, { type CourseDetailData } from '@/components/course/CourseDetail';
@@ -60,6 +62,13 @@ export default async function CourseDetailPage(
   const params = await props.params;
   const course = await getCourse(params.slug, params.locale);
   if (!course) notFound();
+  const content = await readContent();
+
+  // A course of an age group shown as one page lives in that page's tabs now
+  if (!course.summer && content.ageGroups.some((g) => g.slug === course.ageGroupSlug && g.singlePage)) {
+    const path = getPathname({ locale: params.locale, href: `/courses/${course.ageGroupSlug}` });
+    permanentRedirect(`${path}?course=${encodeURIComponent(courseKey(course.slug, course.ageGroupSlug))}#courses`);
+  }
 
   // Arrived from a specific age group's course list — send "All courses" back
   // there instead of the top-level age-group picker.
@@ -69,7 +78,7 @@ export default async function CourseDetailPage(
     course.slug,
     `/course/${params.slug}${searchParams.age ? `?age=${searchParams.age}` : ''}`
   );
-  const { classFormat, familyDiscountPercent: schoolYearDiscount, summerSchool } = (await readContent());
+  const { classFormat, familyDiscountPercent: schoolYearDiscount, summerSchool } = content;
   const familyDiscountPercent = course.summer ? summerSchool.familyDiscountPercent : schoolYearDiscount;
   const ageLabel = (await getAgeGroup(course.ageGroupSlug, params.locale))?.label ?? '';
   // An uploaded video, else a YouTube link, takes the bubble robot's place

@@ -267,6 +267,7 @@ export default function CourseEditor({
   groupSize,
   familyDiscount,
   backHref,
+  station,
 }: {
   course: CourseEntry;
   isNew: boolean;
@@ -279,6 +280,8 @@ export default function CourseEditor({
   groupSize: number;
   familyDiscount: { schoolYear: number; summer: number };
   backHref: string;
+  // The course is a tab of its age group's one-page layout
+  station?: { name: string; href: string };
 }) {
   const [lang, setLang] = useState<Lang>('en');
   const [draft, setDraft] = useState<Draft>(() => toDraft(course));
@@ -571,7 +574,7 @@ export default function CourseEditor({
           className="inline-flex items-center gap-2 rounded-full px-2 py-1 text-sm font-semibold text-stone transition hover:bg-slate-100 hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" />
-          Courses
+          {station ? `${station.name} page` : 'Courses'}
         </Link>
         <span className="min-w-0 flex-1 truncate font-display text-base font-bold text-navy">
           {draft.title.en || (isNew ? (summer ? 'New summer course' : 'New course') : 'Untitled course')}
@@ -619,6 +622,16 @@ export default function CourseEditor({
             <span className="hidden lg:inline">on the right</span>
             <span className="lg:hidden">below</span>.
           </p>
+          {station ? (
+            <p className="relative mx-auto -mt-4 mb-8 max-w-6xl rounded-xl border border-accent/20 bg-white/80 px-4 py-3 text-sm text-ink">
+              On the site this course is a tab of the{' '}
+              <Link href={station.href} className="font-semibold text-accent underline-offset-2 hover:underline">
+                {station.name} page
+              </Link>
+              . The tab shows its title, tagline, description, end-of-year outcome, skills, sessions and colour. The floating
+              labels and tools are not shown there, and the page&apos;s video is set on the {station.name} page.
+            </p>
+          ) : null}
           <NextIntlClientProvider locale={lang} messages={previewMessages[lang]} timeZone="Africa/Tunis">
             <CourseDetail course={detail} labels={labels[lang]} edit={edit} />
           </NextIntlClientProvider>

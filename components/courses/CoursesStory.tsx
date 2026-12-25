@@ -1,34 +1,35 @@
 import Image from 'next/image';
-import { ArrowDown, ArrowRight, Blocks, Flag, Lightbulb } from 'lucide-react';
+import { Activity, Blocks, Bot, CircleAlert, Code2, Cpu, Flag, Lightbulb, MapPin, Phone, Shield, Users, Zap } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import { Link } from '@/i18n/navigation';
 import type { CoursesStoryContent, CoursesStoryPoint, LocalizedString } from '@/lib/content/types';
 import type { AppLocale } from '@/i18n/routing';
 import { roadPath } from '@/components/courses/road';
 import RoadWalker from '@/components/courses/RoadWalker';
 import StoryRoulette from '@/components/courses/StoryRoulette';
+import { HeroPicker, TrialLinks, type PickerGroup } from '@/components/courses/HeroAgeParts';
 import { CHAPTER_COLORS, Eyebrow, Highlighted, two } from '@/components/courses/story-parts';
 
-// One step of the path: an age group and the courses it offers
-export type PathStep = {
-  slug: string;
-  label: string;
-  stage: string;
-  description: string;
-  image: string;
-};
-
-// The opening's photos, one colour per age group stage, for their hover border
-const STAGE_COLORS = ['#ff8c42', '#2ec4b6', '#3d7fff', '#8b6cff'];
-// The vision's qualities, in order (think, create, dare): each one's icon,
+// The vision's qualities, in order (reveal, create, lead): each one's icon,
 // stroked with a gradient defined once on the page
 const VISION_ICONS = [
-  { Icon: Lightbulb, from: '#ff8c42', to: '#ff5d73' },
+  { Icon: Lightbulb, from: '#ff8c42', to: '#8b6cff' },
   { Icon: Blocks, from: '#2ec4b6', to: '#3d7fff' },
   { Icon: Flag, from: '#3d7fff', to: '#8b6cff' },
 ];
-// The same, deep enough for white text on them and for text on white
-const STAGE_DEEP = ['#c2410c', '#0f766e', '#2563eb', '#6d28d9'];
+// The problem's cards, in order: each one's icon and colour
+const PROBLEM_ICONS = [
+  { Icon: Zap, color: '#ff8c42' },
+  { Icon: Activity, color: '#3d7fff' },
+  { Icon: CircleAlert, color: '#8b6cff' },
+  { Icon: Shield, color: '#2ec4b6' },
+];
+// The labels around the problem's photo (code, AI, robotics): icon, colours
+// and place
+const PROBLEM_TAGS = [
+  { Icon: Code2, tint: 'rgba(61,127,255,0.14)', color: '#2f6fe8', place: '-left-0.5 top-[26px] sm:-left-1.5 sm:top-11' },
+  { Icon: Cpu, tint: 'rgba(139,108,255,0.16)', color: '#6d4fe0', place: '-right-0.5 top-[38%] sm:-right-2 sm:top-[34%]' },
+  { Icon: Bot, tint: 'rgba(255,140,66,0.18)', color: '#d9701f', place: 'bottom-0.5 left-3.5 sm:-bottom-0.5 sm:left-[26px]' },
+];
 
 type Chapter = { id: string; label: string; teaser: string };
 
@@ -43,19 +44,19 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
   const ROAD_PX = 112;
   const centre = (y: number) => (y / 60) * ROAD_PX;
   const marker =
-    'flex items-center justify-center rounded-full font-display font-bold tabular-nums text-white transition duration-300 group-hover:scale-110 group-hover:brightness-110';
+    'flex items-center justify-center rounded-full font-display font-bold tabular-nums text-white transition duration-300 group-hover:-translate-y-1 group-hover:scale-[1.07]';
   // The stop's own colour, with a soft glow of it underneath
   const markerStyle = (c: Chapter) => {
     const color = CHAPTER_COLORS[c.id] ?? '#0f1f4d';
-    return { backgroundColor: color, boxShadow: `0 0 0 5px #ffffff, 0 10px 28px ${color}66` };
+    return { backgroundColor: color, boxShadow: `0 0 0 5px #ffffff, 0 10px 26px -4px ${color}73` };
   };
   // The road's surface and its dashed centre line, for the straight stretches
   const straight = 'absolute top-1/2 h-[22px] -translate-y-1/2 bg-navy';
   const straightDashes =
-    'absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-[repeating-linear-gradient(to_right,rgba(255,255,255,0.8)_0_10px,transparent_10px_22px)]';
+    'absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-[repeating-linear-gradient(to_right,rgba(255,255,255,0.85)_0_10px,transparent_10px_22px)]';
 
   return (
-    <nav aria-label={label} className="mx-auto mt-20 max-w-6xl lg:mt-28">
+    <nav aria-label={label} className="mx-auto mt-16 max-w-6xl lg:mt-24">
       <div className="relative hidden sm:block">
         <div aria-hidden className="road-reveal absolute inset-x-0 top-0" style={{ height: ROAD_PX }}>
           <span className={`${straight} right-full w-[50vw]`} style={{ top: centre(30) }}>
@@ -67,7 +68,7 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
               d={d}
               fill="none"
               stroke="#ffffff"
-              strokeOpacity={0.8}
+              strokeOpacity={0.85}
               strokeWidth={2}
               strokeDasharray="10 12"
               vectorEffect="non-scaling-stroke"
@@ -83,7 +84,7 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
 
         <ol className="pointer-events-none relative grid" style={{ gridTemplateColumns: `repeat(${chapters.length}, minmax(0, 1fr))` }}>
           {chapters.map((c, i) => (
-            <li key={c.id} className="road-stop group px-3 lg:px-6" style={{ animationDelay: `${0.5 + i * 0.15}s` }}>
+            <li key={c.id} className="road-stop group px-2 lg:px-3" style={{ animationDelay: `${0.45 + i * 0.4}s` }}>
               {/* The road strip lets taps through to the walker; only the
                   circle and the text below it are links */}
               <div className="relative" style={{ height: ROAD_PX }}>
@@ -91,7 +92,7 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
                   href={`#${c.id}`}
                   tabIndex={-1}
                   aria-hidden
-                  className={`pointer-events-auto absolute left-1/2 h-[4.5rem] w-[4.5rem] -translate-x-1/2 text-xl ${marker}`}
+                  className={`pointer-events-auto absolute left-1/2 -ml-9 h-[4.5rem] w-[4.5rem] text-[1.3rem] ${marker}`}
                   style={{ top: centre(ys[i]) - 36, ...markerStyle(c) }}
                 >
                   {two(i + 1)}
@@ -101,9 +102,17 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
                 href={`#${c.id}`}
                 className="pointer-events-auto mt-10 block rounded-2xl text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
               >
-                <span aria-hidden className="mx-auto mb-3 block h-1 w-8 rounded-full" style={{ backgroundColor: CHAPTER_COLORS[c.id] }} />
-                <span className="block font-display text-xl font-semibold text-navy">{c.label}</span>
-                {c.teaser ? <span className="mx-auto mt-2 line-clamp-3 block max-w-[16rem] text-sm leading-relaxed text-stone">{c.teaser}</span> : null}
+                <span
+                  aria-hidden
+                  className="mx-auto mb-3 block h-1 w-8 rounded-full transition-all duration-300 group-hover:w-11"
+                  style={{ backgroundColor: CHAPTER_COLORS[c.id] }}
+                />
+                <span className="block font-display text-xl font-bold leading-tight text-navy lg:text-[1.375rem]">{c.label}</span>
+                {c.teaser ? (
+                  <span className="mx-auto mt-2 block max-w-[16.5rem] text-[0.95rem] leading-relaxed text-[#4b5163] lg:text-[0.97rem]">
+                    {c.teaser}
+                  </span>
+                ) : null}
               </a>
             </li>
           ))}
@@ -113,17 +122,20 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
       {/* Phones: a straight road down the side */}
       <ol className="relative space-y-8 sm:hidden">
         <span aria-hidden className="absolute bottom-7 left-[24px] top-7 w-[18px] -translate-x-1/2 bg-navy">
-          <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(to_bottom,rgba(255,255,255,0.8)_0_10px,transparent_10px_22px)]" />
+          <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-[repeating-linear-gradient(to_bottom,rgba(255,255,255,0.85)_0_10px,transparent_10px_22px)]" />
         </span>
         {chapters.map((c, i) => (
           <li key={c.id}>
             <a href={`#${c.id}`} className="group flex items-center gap-5">
-              <span className={`relative h-12 w-12 shrink-0 text-base ${marker}`} style={markerStyle(c)}>
+              <span
+                className={`relative h-12 w-12 shrink-0 text-base ${marker}`}
+                style={{ ...markerStyle(c), boxShadow: `0 0 0 5px #f6f7f9, 0 8px 20px -4px ${CHAPTER_COLORS[c.id]}73` }}
+              >
                 {two(i + 1)}
               </span>
               <span className="min-w-0">
-                <span className="block font-display text-lg font-semibold text-navy">{c.label}</span>
-                {c.teaser ? <span className="mt-0.5 line-clamp-2 block text-sm text-stone">{c.teaser}</span> : null}
+                <span className="block font-display text-xl font-bold leading-tight text-navy">{c.label}</span>
+                {c.teaser ? <span className="mt-0.5 block text-[0.95rem] leading-normal text-[#4b5163]">{c.teaser}</span> : null}
               </span>
             </a>
           </li>
@@ -133,13 +145,30 @@ function ChapterRoad({ chapters, label }: { chapters: Chapter[]; label: string }
   );
 }
 
+// The small pill above the opening and the problem's headings
+function Kicker({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p className="inline-flex items-center gap-2 rounded-full bg-[#2d3f80]/[0.08] px-3.5 py-[7px] text-xs font-bold uppercase tracking-[0.18em] text-[#2d3f80]">
+      <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-[#2d3f80]" />
+      {text}
+    </p>
+  );
+}
+
+export type StoryContact = { whatsapp: string; phone: { value: string; href: string }; place: string };
+
 export default async function CoursesStory({
   story,
-  steps,
+  groups,
+  ageLabels,
+  contact,
   locale,
 }: {
   story: CoursesStoryContent;
-  steps: PathStep[];
+  groups: PickerGroup[];
+  ageLabels: Record<string, string>;
+  contact: StoryContact;
   locale: AppLocale;
 }) {
   const t = await getTranslations({ locale, namespace: 'coursesStory' });
@@ -150,129 +179,146 @@ export default async function CoursesStory({
   const problems = shown(story.problems);
   const answers = shown(story.answers);
   const visions = shown(story.visions);
-  const photos = steps.filter((s) => s.image).slice(0, 4);
+  const tags = story.problemTags.map(text);
 
-  // The chapters, for the index under the opening
-  // The chapters, for the road under the opening: each one's name and its
-  // heading as a teaser
-  const plain = (value: LocalizedString) => text(value).replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  // The chapters, for the road under the opening: each stop's name and line
   const chapters: Chapter[] = [
-    { id: 'constat', label: text(story.problemEyebrow), teaser: plain(story.problemHeading) },
-    { id: 'reponse', label: text(story.answerEyebrow), teaser: plain(story.answerHeading) },
-    { id: 'parcours', label: text(story.pathEyebrow), teaser: plain(story.pathHeading) },
-    { id: 'vision', label: text(story.visionEyebrow), teaser: plain(story.visionHeading) },
+    { id: 'constat', label: text(story.problemRoadTitle), teaser: text(story.problemRoadText) },
+    { id: 'reponse', label: text(story.answerRoadTitle), teaser: text(story.answerRoadText) },
+    { id: 'vision', label: text(story.visionRoadTitle), teaser: text(story.visionRoadText) },
   ].filter((c) => c.label);
 
   return (
     <>
-      {/* 1. Opening */}
-      <section className="overflow-x-clip px-6 pb-16 pt-32 md:px-10 lg:px-16 lg:pb-24">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+      {/* 1. Opening, with the age group picker beside it */}
+      <section className="relative overflow-x-clip px-6 pb-14 pt-28 md:px-10 lg:px-16 lg:pb-20 lg:pt-36">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-40 -top-10 h-[35rem] w-[35rem] rounded-full bg-[radial-gradient(circle,rgba(61,127,255,0.18),transparent_65%)]"
+        />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-9 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
           <div>
-            {text(story.eyebrow) ? (
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-accent">{text(story.eyebrow)}</p>
-            ) : null}
-            <h1 className="mt-4 text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-navy sm:text-5xl">
+            <Kicker text={text(story.eyebrow)} />
+            <h1 className="mt-5 text-balance font-display text-[2.25rem] font-bold leading-[1.06] tracking-[-0.01em] text-navy sm:text-5xl lg:text-[clamp(2.25rem,4.3vw,3.75rem)]">
               <Highlighted text={text(story.heading)} />
             </h1>
-            {text(story.intro) ? <p className="mt-6 max-w-xl text-lg leading-relaxed text-stone">{text(story.intro)}</p> : null}
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/preinscription"
-                className="inline-flex items-center gap-2 rounded-full bg-navy px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#1a2f6b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {t('preregister')}
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <a
-                href="#parcours"
-                className="inline-flex items-center gap-2 rounded-full border border-navy/15 bg-white px-6 py-3 text-sm font-semibold text-navy transition hover:border-navy/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {t('seePath')}
-                <ArrowDown className="h-4 w-4" aria-hidden />
-              </a>
-            </div>
+            {text(story.intro) ? (
+              <p className="mt-4 max-w-[35rem] text-base leading-relaxed text-[#5b6070] sm:mt-6 sm:text-lg">{text(story.intro)}</p>
+            ) : null}
+            <TrialLinks
+              whatsapp={contact.whatsapp}
+              trialMessage={text(story.trialMessage)}
+              levelTestMessage={text(story.levelTestMessage)}
+              ageLabels={ageLabels}
+              levelTestNote={text(story.levelTestNote)}
+              labels={{ bookTrial: t('bookTrial'), preregister: t('preregister'), bookLevelTest: t('bookLevelTest') }}
+            />
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[0.8125rem] font-semibold text-navy sm:text-sm">
+              {contact.place ? (
+                <li className="inline-flex items-center gap-2">
+                  <MapPin aria-hidden className="h-[17px] w-[17px] text-[#2d3f80]" strokeWidth={2.2} />
+                  {contact.place}
+                </li>
+              ) : null}
+              <li className="inline-flex items-center gap-2">
+                <Users aria-hidden className="h-[17px] w-[17px] text-[#2d3f80]" strokeWidth={2.2} />
+                {t('smallGroups')}
+              </li>
+              {contact.phone.value ? (
+                <li>
+                  <a href={contact.phone.href} className="inline-flex items-center gap-2 transition hover:text-[#2d3f80]">
+                    <Phone aria-hidden className="h-[17px] w-[17px] text-[#2d3f80]" strokeWidth={2.2} />
+                    {contact.phone.value}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
           </div>
 
-          {photos.length ? (
-            <div className="grid grid-cols-2 gap-4">
-              {photos.map((step, i) => (
-                <div key={step.slug} className={i % 2 === 1 ? 'translate-y-8' : ''}>
-                  {/* On hover: a border in the stage's colour spins around the
-                      photo, the card lifts and glows, the photo zooms in and
-                      a "see the courses" line slides up */}
-                  <Link
-                    href={`/courses/${step.slug}`}
-                    className="photo-frame group/photo block rounded-[1.75rem] transition duration-500 ease-out hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-18px_var(--photo-color)] focus-visible:-translate-y-1.5 focus-visible:outline-none"
-                    style={{ '--photo-color': STAGE_COLORS[i % STAGE_COLORS.length] } as React.CSSProperties}
-                  >
-                    <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] shadow-soft">
-                      <Image
-                        src={step.image}
-                        alt=""
-                        fill
-                        sizes="(min-width: 1024px) 270px, 45vw"
-                        className="object-cover transition duration-700 ease-out group-hover/photo:scale-110"
-                        priority={i < 2}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0b1a3a]/80 via-[#0b1a3a]/5 to-transparent transition duration-500 group-hover/photo:from-[#0b1a3a]/90 group-hover/photo:via-[#0b1a3a]/25" />
-                      <div className="absolute bottom-4 left-4 right-4 text-white transition duration-500 ease-out group-hover/photo:-translate-y-1">
-                        <span aria-hidden className="mb-2 block h-1 w-7 rounded-full transition-all duration-500 group-hover/photo:w-12" style={{ backgroundColor: 'var(--photo-color)' }} />
-                        <span className="block text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/75">{t('step', { number: i + 1 })}</span>
-                        <span className="block text-sm font-semibold">{step.label}</span>
-                        <span className="grid grid-rows-[0fr] transition-all duration-500 ease-out group-hover/photo:grid-rows-[1fr] group-focus-visible/photo:grid-rows-[1fr]">
-                          <span className="flex items-center gap-1.5 overflow-hidden text-xs font-semibold text-white/90 opacity-0 transition duration-500 group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100">
-                            <span className="pt-1.5">{t('seeCourses', { group: step.label })}</span>
-                            <ArrowRight className="mt-1.5 h-3.5 w-3.5 transition group-hover/photo:translate-x-0.5" aria-hidden />
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                </div>
-              ))}
-            </div>
+          {groups.length ? (
+            <HeroPicker
+              groups={groups}
+              heading={text(story.pickHeading)}
+              intro={text(story.pickIntro)}
+              seeCourses={t('seeCourses')}
+              ariaLabel={t('pickAria')}
+            />
           ) : null}
         </div>
 
         {chapters.length ? <ChapterRoad chapters={chapters} label={t('chapters')} /> : null}
       </section>
 
-      {/* 2. The problem: the heading stays in view on the left while the
-          problems pass by on the right */}
-      <section id="constat" className="scroll-mt-24 px-6 py-20 md:px-10 lg:px-16 lg:py-28">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
-          <div className="story-reveal lg:sticky lg:top-32 lg:self-start">
-            <Eyebrow number={1} text={text(story.problemEyebrow)} color={CHAPTER_COLORS.constat} />
-            <h2 className="mt-5 text-balance font-display text-3xl font-semibold leading-tight tracking-tight text-navy sm:text-4xl">
-              <Highlighted text={text(story.problemHeading)} tone="red" />
-            </h2>
-            {text(story.problemIntro) ? <p className="mt-5 text-lg leading-relaxed text-stone">{text(story.problemIntro)}</p> : null}
+      {/* 2. The problem: the heading beside a photo, then the problems as cards */}
+      <section id="constat" className="scroll-mt-24 px-6 pb-16 pt-6 md:px-10 lg:px-16 lg:pb-24 lg:pt-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:gap-16">
+            <div className="story-reveal max-w-3xl">
+              <Kicker text={text(story.problemEyebrow)} />
+              <h2 className="mt-5 text-balance font-display text-[2rem] font-bold leading-[1.12] tracking-[-0.01em] text-navy sm:text-[clamp(1.875rem,2.9vw,2.625rem)]">
+                <Highlighted text={text(story.problemHeading)} />
+              </h2>
+              {text(story.problemIntro) ? (
+                <p className="mt-4 max-w-[32.5rem] text-base leading-relaxed text-[#5b6070] sm:mt-5 sm:text-lg">{text(story.problemIntro)}</p>
+              ) : null}
+            </div>
+
+            {story.problemImage ? (
+              <figure className="story-reveal relative mx-auto w-full max-w-[620px] px-1.5 pb-[18px] pt-2 sm:p-3.5 lg:max-w-none">
+                <div
+                  aria-hidden
+                  className="absolute bottom-[-4px] left-[26px] right-[-4px] top-7 rounded-[1.75rem] bg-[linear-gradient(135deg,rgba(61,127,255,0.16),rgba(46,196,182,0.18))] sm:bottom-[-18px] sm:left-10 sm:right-[-18px] sm:top-10 sm:rounded-[2.125rem]"
+                />
+                <div className="relative overflow-hidden rounded-3xl bg-white p-2 shadow-[0_30px_60px_-30px_rgba(15,31,77,0.35),0_0_0_1px_rgba(15,31,77,0.1)] sm:rounded-[1.75rem] sm:p-2.5">
+                  <div className="relative aspect-[4/4.1] overflow-hidden rounded-[1.0625rem] sm:aspect-[1180/1185] sm:rounded-[1.25rem]">
+                    <Image
+                      src={story.problemImage}
+                      alt={text(story.problemImageAlt)}
+                      fill
+                      sizes="(min-width: 1024px) 560px, (min-width: 640px) 600px, 92vw"
+                      className="object-cover object-[50%_40%]"
+                    />
+                  </div>
+                </div>
+                {PROBLEM_TAGS.map(({ Icon, tint, color, place }, i) =>
+                  tags[i] ? (
+                    <span
+                      key={i}
+                      aria-hidden
+                      className={`absolute z-10 inline-flex items-center gap-2 whitespace-nowrap rounded-[0.875rem] border border-navy/10 bg-white py-2 pl-2 pr-3 text-[0.78rem] font-semibold text-navy shadow-[0_18px_36px_-18px_rgba(15,31,77,0.4)] sm:gap-2.5 sm:rounded-2xl sm:py-2.5 sm:pl-2.5 sm:pr-4 sm:text-sm ${place}`}
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-[9px] sm:h-[34px] sm:w-[34px] sm:rounded-[11px]" style={{ backgroundColor: tint, color }}>
+                        <Icon className="h-4 w-4 sm:h-[19px] sm:w-[19px]" strokeWidth={2.1} />
+                      </span>
+                      {tags[i]}
+                    </span>
+                  ) : null,
+                )}
+              </figure>
+            ) : null}
           </div>
 
           {problems.length ? (
-            <ol className="space-y-5">
-              {problems.map((p, i) => (
-                <li key={i} className="story-reveal">
-                  <div className="group relative grid grid-cols-[auto_1fr] gap-6 overflow-hidden rounded-3xl border border-ink/[0.07] bg-white p-7 shadow-[0_10px_40px_-18px_rgba(15,31,77,0.18)] transition duration-500 ease-out hover:-translate-y-1 hover:border-[#d93f3f]/25 hover:shadow-[0_24px_50px_-20px_rgba(217,63,63,0.35)] sm:gap-8 sm:p-8">
-                    {/* The red edge grows down the card on hover */}
+            <ol className="mt-7 grid gap-3.5 sm:mt-11 sm:grid-cols-2 sm:gap-[18px] lg:mt-14 lg:gap-5 xl:grid-cols-4">
+              {problems.map((p, i) => {
+                const { Icon, color } = PROBLEM_ICONS[i % PROBLEM_ICONS.length];
+                return (
+                  <li
+                    key={i}
+                    className="story-reveal rounded-[1.375rem] border border-navy/10 bg-white px-[22px] pb-[26px] pt-6 shadow-[0_24px_56px_-34px_rgba(15,31,77,0.3)] sm:rounded-3xl sm:px-6 sm:pb-[30px] sm:pt-7"
+                  >
                     <span
                       aria-hidden
-                      className="absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-[#d93f3f] transition-transform duration-500 ease-out group-hover:scale-y-100"
-                    />
-                    <span
-                      aria-hidden
-                      className="font-display text-5xl font-bold leading-none tabular-nums text-transparent transition-colors duration-500 [-webkit-text-stroke:1.5px_#d93f3f] group-hover:text-[#d93f3f] sm:text-6xl"
+                      className="flex h-[50px] w-[50px] items-center justify-center rounded-[15px] sm:h-14 sm:w-14 sm:rounded-2xl"
+                      style={{ backgroundColor: `color-mix(in srgb, ${color} 16%, #fff)`, color: `color-mix(in srgb, ${color} 72%, #0f1f4d)` }}
                     >
-                      {two(i + 1)}
+                      <Icon className="h-6 w-6 sm:h-[26px] sm:w-[26px]" strokeWidth={2} />
                     </span>
-                    <div className="min-w-0 self-center">
-                      <h3 className="font-display text-xl font-semibold leading-snug text-navy">{p.title}</h3>
-                      {p.body ? <p className="mt-2 leading-relaxed text-stone">{p.body}</p> : null}
-                    </div>
-                  </div>
-                </li>
-              ))}
+                    <h3 className="mt-4 font-display text-[1.3125rem] font-bold leading-tight text-navy sm:mt-[22px] sm:text-[1.375rem]">{p.title}</h3>
+                    {p.body ? <p className="mt-2.5 text-[0.97rem] leading-[1.7] text-[#5b6070] sm:text-base">{p.body}</p> : null}
+                  </li>
+                );
+              })}
             </ol>
           ) : null}
         </div>
@@ -321,96 +367,7 @@ export default async function CoursesStory({
         )}
       </section>
 
-      {/* 4. The path, one step per age group */}
-      <section id="parcours" className="scroll-mt-24 overflow-x-clip px-6 py-20 md:px-10 lg:px-16 lg:py-28">
-        <div className="mx-auto max-w-6xl">
-          <div className="story-reveal">
-            <Eyebrow number={3} text={text(story.pathEyebrow)} color={CHAPTER_COLORS.parcours} />
-            <h2 className="mt-5 max-w-3xl text-balance font-display text-3xl font-semibold leading-tight tracking-tight text-navy sm:text-4xl">
-              <Highlighted text={text(story.pathHeading)} />
-            </h2>
-            {text(story.pathIntro) ? <p className="mt-5 max-w-2xl text-lg text-stone">{text(story.pathIntro)}</p> : null}
-          </div>
-
-          {/* The steps along a line that fills with colour as you scroll */}
-          <div className="relative mt-14">
-            <div aria-hidden className="absolute bottom-10 left-[1.1rem] top-10 w-0.5 -translate-x-1/2 rounded-full bg-navy/10 md:left-[1.4rem]">
-              <div
-                className="path-line h-full w-full rounded-full"
-                style={{ background: `linear-gradient(to bottom, ${STAGE_COLORS.join(', ')})` }}
-              />
-            </div>
-            <ol className="relative space-y-8 md:space-y-10">
-              {steps.map((step, i) => {
-                const color = STAGE_COLORS[i % STAGE_COLORS.length];
-                const deep = STAGE_DEEP[i % STAGE_DEEP.length];
-                return (
-                  <li key={step.slug} className="relative pl-12 md:pl-20" style={{ '--stage': color } as React.CSSProperties}>
-                    <span
-                      aria-hidden
-                      className="path-dot absolute left-0 top-8 flex h-9 w-9 items-center justify-center rounded-full font-display text-sm font-semibold text-white ring-8 ring-surface md:h-11 md:w-11 md:text-base"
-                      style={{ backgroundColor: deep }}
-                    >
-                      {i + 1}
-                    </span>
-                    <div className="path-card">
-                    <article className="group relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-ink/10 bg-white p-3 shadow-soft transition duration-500 hover:-translate-y-1 hover:border-[var(--stage)] hover:shadow-[0_24px_60px_-28px_var(--stage)] md:flex-row md:gap-8">
-                      {/* A soft wash of the stage's colour in the corner, and
-                          its number, large and outlined */}
-                      <div
-                        aria-hidden
-                        className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full opacity-[0.14] blur-2xl transition-opacity duration-500 group-hover:opacity-25"
-                        style={{ backgroundColor: color }}
-                      />
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute -top-5 right-5 -z-10 select-none font-display text-[7rem] font-bold leading-none text-transparent opacity-25 transition duration-500 group-hover:translate-y-1 group-hover:opacity-50 md:text-[8.5rem]"
-                        style={{ WebkitTextStroke: `1.5px ${color}` }}
-                      >
-                        {two(i + 1)}
-                      </span>
-
-                      {step.image ? (
-                        <div className="path-photo relative aspect-[16/10] shrink-0 overflow-hidden rounded-[1.25rem] md:aspect-auto md:min-h-[13rem] md:w-56 lg:w-64">
-                          <Image
-                            src={step.image}
-                            alt=""
-                            fill
-                            sizes="(min-width: 1024px) 256px, (min-width: 768px) 224px, 90vw"
-                            className="object-cover transition duration-700 group-hover:scale-105"
-                          />
-                        </div>
-                      ) : null}
-
-                      <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 md:px-0 md:py-4 md:pr-5">
-                        <p className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: deep }}>
-                          {t('step', { number: i + 1 })} · {step.label}
-                        </p>
-                        <h3 className="mt-2 font-display text-2xl font-semibold text-navy md:text-[1.7rem]">{step.stage || step.label}</h3>
-                        {step.description ? <p className="mt-3 max-w-2xl leading-relaxed text-stone">{step.description}</p> : null}
-                        <div className="mt-auto flex justify-end pt-6">
-                          {/* The whole card opens the age group */}
-                          <Link
-                            href={`/courses/${step.slug}`}
-                            className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition duration-300 after:absolute after:inset-0 after:rounded-[1.75rem] group-hover:gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--stage)]"
-                            style={{ backgroundColor: deep }}
-                          >
-                            {t('seeCourses', { group: step.label })}
-                            <ArrowRight className="h-4 w-4" aria-hidden />
-                          </Link>
-                        </div>
-                      </div>
-                    </article>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. The vision: the statement, then its qualities in columns */}
+      {/* 4. The vision: the statement, then its qualities in columns */}
       <section id="vision" className="relative scroll-mt-24 bg-white px-6 py-28 md:px-10 lg:px-16 lg:py-40">
         {/* Wavy edges into the grey sections above and below */}
         <svg aria-hidden viewBox="0 0 1440 80" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-12 w-full fill-surface lg:h-20">
@@ -421,7 +378,7 @@ export default async function CoursesStory({
         </svg>
         <div className="relative mx-auto max-w-6xl">
           <div className="story-reveal">
-            <Eyebrow number={4} text={text(story.visionEyebrow)} color={CHAPTER_COLORS.vision} />
+            <Eyebrow number={3} text={text(story.visionEyebrow)} color={CHAPTER_COLORS.vision} />
             <h2 className="mt-6 whitespace-pre-line text-balance font-display text-4xl font-semibold leading-[1.1] tracking-tight text-navy sm:text-5xl lg:text-[3.25rem]">
               <Highlighted text={text(story.visionHeading)} />
             </h2>

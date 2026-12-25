@@ -7,6 +7,7 @@ import Footer from '@/components/footer/Footer';
 import { Link } from '@/i18n/navigation';
 import { getCourseKind, getAgeGroups } from '@/lib/coursesData';
 import { getIcon } from '@/lib/content/icons';
+import { coursePath } from '@/lib/content/station';
 import type { AppLocale } from '@/i18n/routing';
 import { absoluteUrl, localeAlternates } from '@/lib/seo';
 
@@ -75,7 +76,7 @@ export default async function CourseKindPage(props: { params: Promise<{ slug: st
               return (
                 <Link
                   key={variant.slug}
-                  href={`/course/${variant.slug}?age=${variant.ageGroupSlug}`}
+                  href={coursePath(variant, ageGroups)}
                   className="group flex flex-col justify-between gap-4 rounded-2xl border border-ink/10 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                 >
                   <div>

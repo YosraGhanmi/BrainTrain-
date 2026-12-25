@@ -11,6 +11,7 @@ import { deleteUpload, saveUpload, uploadExists, type UploadFolder } from '@/lib
 import { resolveCourseVideoFields, SERVER_MAX_POSTER_BYTES, SERVER_MAX_VIDEO_BYTES, unusedVideoFiles } from '@/lib/course-video';
 import { setMessageRead, deleteMessage as deleteMessageEntry } from '@/lib/messages/store';
 import { checkCredentials, createSessionToken, SESSION_COOKIE_NAME, SESSION_TTL_MS } from '@/lib/auth/session';
+import { endAdminSession } from '@/lib/auth/admin-revocation';
 import { clearFailures, lockedForMs, minutesLeft, recordFailure, signInRules } from '@/lib/auth/rate-limit';
 import { captchaPasses } from '@/lib/captcha/turnstile';
 import { requireAdmin, requireAdminOnly } from '@/lib/admin/guard';
@@ -27,7 +28,12 @@ import {
   PROGRAM_KEYS,
   PALMARES_HERO_PHOTO_SLOTS,
   COURSES_STORY_TEXT_KEYS,
+  STATION_PAGE_TEXT_KEYS,
+  EMPTY_AGE_GROUP_PAGE,
   type CoursesStoryContent,
+  type CoursesStoryTextKey,
+  type StationPageContent,
+  type StationPageTextKey,
   type TimelineEntry,
   type LocalizedString,
   type PalmaresCompetition,
@@ -36,6 +42,7 @@ import {
   type PalmaresPhoto,
   type PalmaresVideo,
   type EventEntry,
+  type SiteContent,
 } from '@/lib/content/types';
 
 function localizedField(formData: FormData, name: string): LocalizedString {
@@ -88,7 +95,7 @@ export async function login(formData: FormData): Promise<void> {
 export async function logout(): Promise<void> {
   // Clears both the legacy admin cookie and a secretary's DB-backed portal
   // session — whichever one is actually in use, the other is a no-op.
-  (await cookies()).delete(SESSION_COOKIE_NAME);
+  await endAdminSession();
   await destroyPortalSession();
   redirect('/admin/login');
 }
@@ -574,23 +581,89 @@ export async function updateCoursesStory(formData: FormData): Promise<void> {
   const story = content.coursesStory;
   const points = (key: 'problems' | 'answers' | 'visions') =>
     story[key].map((_, i) => ({ title: localized(`${key}${i}Title`), body: localized(`${key}${i}Body`) }));
+  // The problem's photo: a new upload replaces it, else it stays
+  const imageFile = formData.get('problemImage');
+  let problemImage = story.problemImage;
+  if (imageFile instanceof File && imageFile.size > 0) {
+    if (!imageFile.type.startsWith('image/')) redirect('/admin/courses-story?error=image');
+    problemImage = await saveUploadedImage(imageFile, 'courses');
+  }
   content.coursesStory = {
-    ...(Object.fromEntries(COURSES_STORY_TEXT_KEYS.map((key) => [key, localized(key)])) as Omit<
+    ...(Object.fromEntries(COURSES_STORY_TEXT_KEYS.map((key) => [key, localized(key)])) as Pick<
       CoursesStoryContent,
-      'problems' | 'answers' | 'visions' | 'pathPitches'
+      CoursesStoryTextKey
     >),
     problems: points('problems'),
     answers: points('answers'),
     visions: points('visions'),
-    // One per age group; pitches of age groups no longer listed are kept
-    pathPitches: {
-      ...story.pathPitches,
-      ...Object.fromEntries(content.ageGroups.map((g) => [g.slug, localized(`pathPitch_${g.slug}`)])),
-    },
+    problemImage,
+    problemTags: story.problemTags.map((_, i) => localized(`problemTag${i}`)),
   };
   await writeContent(content);
   revalidatePublicContent();
   redirect('/admin/courses-story?saved=1');
+}
+
+// The texts every one-page age group shares (Age groups > Shared page texts)
+// The texts every one-page age group shares, from fields named
+// <key>En / <key>Fr and payPlan<i>Title / payPlan<i>Text
+function readStationTexts(formData: FormData, current: StationPageContent): StationPageContent {
+  const field = (name: string) => String(formData.get(name) ?? '').trim().slice(0, 600);
+  const localized = (name: string) => ({ en: field(`${name}En`), fr: field(`${name}Fr`) });
+  return {
+    ...(Object.fromEntries(STATION_PAGE_TEXT_KEYS.map((key) => [key, localized(key)])) as Pick<
+      StationPageContent,
+      StationPageTextKey
+    >),
+    payPlans: current.payPlans.map((_, i) => ({
+      title: localized(`payPlan${i}Title`),
+      text: localized(`payPlan${i}Text`),
+    })),
+  };
+}
+
+// The station page editor (/admin/courses/station/<age group>): the age
+// group's own texts, colour and coach video, and the texts every one-page
+// age group shares, saved together
+export async function saveStationEditor(formData: FormData): Promise<void> {
+  await requireAdminOnly();
+  const slug = String(formData.get('ageGroupSlug') ?? '').trim();
+  const back = `/admin/courses/station/${encodeURIComponent(slug)}`;
+  const content = await readContent();
+  const idx = content.ageGroups.findIndex((g) => g.slug === slug);
+  if (idx < 0) redirect('/admin/courses');
+  const group = content.ageGroups[idx];
+
+  const video = resolveCourseVideoFields({
+    videoFile: String(formData.get('videoFile') ?? ''),
+    videoPoster: String(formData.get('videoPoster') ?? ''),
+    videoPortrait: '',
+    videoUrl: '',
+  });
+  if (!video.ok) redirect(`${back}?error=1`);
+  const { videoFile, videoPoster } = video.value;
+  // A video the page didn't have before must really be on disk: a form left
+  // open in another tab could still carry a video replaced (and deleted) since
+  const missing = (url: string | undefined, old: string | undefined) => Boolean(url && url !== old && !uploadExists(url));
+  if (missing(videoFile, group.page.videoFile) || missing(videoPoster, group.page.videoPoster)) redirect(`${back}?error=1`);
+
+  const rawColor = String(formData.get('color') ?? '').trim();
+  const previousPage = group.page;
+  const page = {
+    heading: localizedField(formData, 'pageHeading'),
+    intro: localizedField(formData, 'pageIntro'),
+    videoTitle: localizedField(formData, 'pageVideoTitle'),
+    videoSubtitle: localizedField(formData, 'pageVideoSubtitle'),
+    videoFile,
+    videoPoster,
+  };
+  content.ageGroups[idx] = { ...group, color: /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor : group.color, page };
+  content.stationPage = readStationTexts(formData, content.stationPage);
+
+  await writeContent(content);
+  deleteReplacedVideo(previousPage, page, content);
+  revalidatePublicContent();
+  redirect(`${back}?saved=1`);
 }
 
 export async function updateAbout(formData: FormData): Promise<void> {
@@ -833,10 +906,16 @@ export async function uploadCourseVideo(
 
 type VideoFiles = { videoFile?: string; videoPoster?: string };
 
-// Deletes a course's old video files, unless a course (in the list as saved)
-// still points at them
-function deleteReplacedVideo(before: VideoFiles | undefined, after: VideoFiles, courses: VideoFiles[]) {
-  for (const url of unusedVideoFiles(before, after, courses)) deleteUpload(url);
+// Everything that can point at an uploaded video: the courses and the age
+// groups' pages, as saved
+function videoUsers(content: SiteContent): VideoFiles[] {
+  return [...content.courses, ...content.ageGroups.map((g) => g.page)];
+}
+
+// Deletes old video files, unless a course or an age group page (in the
+// content as saved) still points at them
+function deleteReplacedVideo(before: VideoFiles | undefined, after: VideoFiles, content: SiteContent) {
+  for (const url of unusedVideoFiles(before, after, videoUsers(content))) deleteUpload(url);
 }
 
 export async function upsertCourse(formData: FormData): Promise<void> {
@@ -972,7 +1051,7 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   }
 
   await writeContent(content);
-  deleteReplacedVideo(previousVideo, videoFields, content.courses);
+  deleteReplacedVideo(previousVideo, videoFields, content);
 
   // Moving a course in or out of the summer school moves its groups too
   if (existingSlug && wasSummer !== summer) {
@@ -1008,7 +1087,7 @@ export async function deleteCourse(slug: string): Promise<void> {
   const summer = Boolean(removed?.summer);
   content.courses = content.courses.filter((c) => c.slug !== slug);
   await writeContent(content);
-  deleteReplacedVideo(removed, {}, content.courses);
+  deleteReplacedVideo(removed, {}, content);
   await deleteDbPricingRulesByCourse(slug);
   revalidatePublicContent();
   redirect(summer ? '/admin/summer-school?saved=1' : '/admin/courses?saved=1');
@@ -1027,6 +1106,8 @@ export async function upsertAgeGroup(formData: FormData): Promise<void> {
   const imageFile = formData.get('image') as File | null;
   const minAge = Number.parseInt(String(formData.get('minAge') ?? ''), 10);
   const maxAge = Number.parseInt(String(formData.get('maxAge') ?? ''), 10);
+  // The page's texts, colour and video are edited in the station page editor
+  const singlePage = formData.get('singlePage') === 'on';
 
   if (!label.en || Number.isNaN(minAge) || Number.isNaN(maxAge) || minAge > maxAge) redirect('/admin/age-groups?error=1');
 
@@ -1037,12 +1118,13 @@ export async function upsertAgeGroup(formData: FormData): Promise<void> {
     const idx = content.ageGroups.findIndex((g) => g.slug === existingSlug);
     if (idx >= 0) {
       const image = imageFile && imageFile.size > 0 ? await saveUploadedImage(imageFile, 'age') : content.ageGroups[idx].image;
-      content.ageGroups[idx] = { ...content.ageGroups[idx], label, description, image, minAge, maxAge, stage };
+      content.ageGroups[idx] = { ...content.ageGroups[idx], label, description, image, minAge, maxAge, stage, singlePage };
     }
   } else {
     const slug = uniqueSlug(slugify(label.en), otherSlugs);
     const image = imageFile && imageFile.size > 0 ? await saveUploadedImage(imageFile, 'age') : '';
-    content.ageGroups.push({ slug, label, description, icon: 'Puzzle', image, minAge, maxAge, stage });
+    const page = { ...EMPTY_AGE_GROUP_PAGE, heading: { ...label }, intro: { ...description } };
+    content.ageGroups.push({ slug, label, description, icon: 'Puzzle', image, minAge, maxAge, stage, color: '#3d7fff', singlePage, page });
   }
 
   await writeContent(content);
@@ -1055,10 +1137,12 @@ export async function deleteAgeGroup(slug: string): Promise<void> {
   const content = (await readContent());
   const removedCourses = content.courses.filter((c) => c.ageGroupSlug === slug);
   const removedCourseSlugs = removedCourses.map((c) => c.slug);
+  const removedGroup = content.ageGroups.find((g) => g.slug === slug);
   content.ageGroups = content.ageGroups.filter((g) => g.slug !== slug);
   content.courses = content.courses.filter((c) => c.ageGroupSlug !== slug);
   await writeContent(content);
-  for (const course of removedCourses) deleteReplacedVideo(course, {}, content.courses);
+  for (const course of removedCourses) deleteReplacedVideo(course, {}, content);
+  if (removedGroup) deleteReplacedVideo(removedGroup.page, {}, content);
   await Promise.all([
     deleteDbPricingRulesByAgeGroup(slug),
     ...removedCourseSlugs.map((cs) => deleteDbPricingRulesByCourse(cs)),

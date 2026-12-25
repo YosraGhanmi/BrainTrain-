@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 // /admin/courses/new (?summer=1 for a summer school course)
 export default async function AdminCourseEditorPage(props: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ summer?: string }>;
+  searchParams: Promise<{ summer?: string; ageGroup?: string }>;
 }) {
   const [{ slug }, searchParams] = await Promise.all([props.params, props.searchParams]);
   await requireAdminOnly();
@@ -30,7 +30,7 @@ export default async function AdminCourseEditorPage(props: {
         description: { en: '', fr: '' },
         sessions: 0,
         price: 0,
-        ageGroupSlug: ageGroups[0]?.slug ?? '',
+        ageGroupSlug: ageGroups.find((g) => g.slug === searchParams.ageGroup)?.slug ?? ageGroups[0]?.slug ?? '',
         category: { en: '', fr: '' },
         summary: { en: '', fr: '' },
         tagline: { en: '', fr: '' },
@@ -53,6 +53,13 @@ export default async function AdminCourseEditorPage(props: {
       override[rule.planType] = Number(rule.amount);
     }
   }
+
+  // A school-year course of an age group shown as one page is one of its tabs
+  const group = ageGroups.find((g) => g.slug === course.ageGroupSlug);
+  const station =
+    !isNew && !course.summer && group?.singlePage
+      ? { name: group.stage.en.split('·')[0].trim() || group.label.en, href: `/admin/courses/station/${encodeURIComponent(group.slug)}` }
+      : undefined;
 
   const [labelsEn, labelsFr] = await Promise.all([courseDetailLabels('en'), courseDetailLabels('fr')]);
   // The words the preview's own pieces read themselves (the discount tag)
@@ -80,7 +87,8 @@ export default async function AdminCourseEditorPage(props: {
       standardSessionHours={classFormat.sessionHours}
       groupSize={classFormat.maxGroupSize}
       familyDiscount={{ schoolYear: familyDiscountPercent, summer: summerSchool.familyDiscountPercent }}
-      backHref={course.summer ? '/admin/summer-school' : '/admin/courses'}
+      backHref={course.summer ? '/admin/summer-school' : station ? station.href : '/admin/courses'}
+      station={station}
     />
   );
 }

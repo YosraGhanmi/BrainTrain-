@@ -162,9 +162,15 @@ export type AgeGroupEntry = {
   // birth. Read from the label ("6-9 years") when not set explicitly.
   minAge: number | null;
   maxAge: number | null;
-  // Named stage shown above the label on public pages ("Little Explorers");
-  // hidden when empty
+  // Named stage shown above the label on public pages ("Station 1 · Discover":
+  // the station, then its name); hidden when empty
   stage: LocalizedString;
+  // The age group's colour on its page (eyebrows, the highlighted word)
+  color: string;
+  // Shown as one page with its courses as tabs; each course's own page then
+  // redirects there
+  singlePage: boolean;
+  page: AgeGroupPage;
 };
 
 // Standard class format shown on every course page (a course can override
@@ -362,60 +368,138 @@ export type TimelineIntro = { heading: LocalizedString; intro: LocalizedString }
 
 export type MethodContent = { heading: LocalizedString; intro: LocalizedString; steps: MethodStep[] };
 
-// The Courses page (/courses) tells a story before the age group picker:
-// the problem, BrainTrain's answer, the path from 4 to 18 (one step per age
-// group, from the age groups and their courses), the vision, then the picker.
-// In headings, words wrapped in *stars* are highlighted. A point with an
-// empty title is hidden.
-export const COURSES_STORY_PROBLEM_COUNT = 3;
+// The Courses page (/courses) tells a story: an opening with the age group
+// picker beside it, a road with one stop per chapter, then the problem,
+// BrainTrain's answer, the vision, and the age group carousel. In headings,
+// words wrapped in *stars* are highlighted. A point with an empty title is
+// hidden.
+export const COURSES_STORY_PROBLEM_COUNT = 4;
 export const COURSES_STORY_ANSWER_COUNT = 4;
 export const COURSES_STORY_VISION_COUNT = 3;
+// The labels floating around the problem's photo (code, AI, robotics)
+export const COURSES_STORY_TAG_COUNT = 3;
 export type CoursesStoryPoint = { title: LocalizedString; body: LocalizedString };
 export type CoursesStoryContent = {
   eyebrow: LocalizedString;
   heading: LocalizedString;
   intro: LocalizedString;
+  // The note under the opening's buttons, for children who already have
+  // some experience (the "Book a level test" link follows it)
+  levelTestNote: LocalizedString;
+  // The road under the opening: each stop's name and a short line
+  problemRoadTitle: LocalizedString;
+  problemRoadText: LocalizedString;
+  answerRoadTitle: LocalizedString;
+  answerRoadText: LocalizedString;
+  visionRoadTitle: LocalizedString;
+  visionRoadText: LocalizedString;
   problemEyebrow: LocalizedString;
   problemHeading: LocalizedString;
   problemIntro: LocalizedString;
+  // The photo beside the problem, its description for screen readers, and
+  // the labels floating around it
+  problemImage: string;
+  problemImageAlt: LocalizedString;
+  problemTags: LocalizedString[];
   problems: CoursesStoryPoint[];
   answerEyebrow: LocalizedString;
   answerHeading: LocalizedString;
   answerIntro: LocalizedString;
   answers: CoursesStoryPoint[];
-  pathEyebrow: LocalizedString;
-  pathHeading: LocalizedString;
-  pathIntro: LocalizedString;
-  // Each step's text for parents, by age group slug; an empty one falls back
-  // to the age group's description
-  pathPitches: Record<string, LocalizedString>;
   visionEyebrow: LocalizedString;
   // The big statement; line breaks are kept
   visionHeading: LocalizedString;
   visions: CoursesStoryPoint[];
   pickHeading: LocalizedString;
   pickIntro: LocalizedString;
+  // The WhatsApp messages the "Book a free trial class" and "Book a level
+  // test" buttons open with, here and on the age group pages. {age} is
+  // replaced by the age group ("6-9 years"); on a page without one, "({age})"
+  // is left out.
+  trialMessage: LocalizedString;
+  levelTestMessage: LocalizedString;
 };
 // Every single-text field of the story, for the admin form and the reader
 export const COURSES_STORY_TEXT_KEYS = [
   'eyebrow',
   'heading',
   'intro',
+  'levelTestNote',
+  'problemRoadTitle',
+  'problemRoadText',
+  'answerRoadTitle',
+  'answerRoadText',
+  'visionRoadTitle',
+  'visionRoadText',
   'problemEyebrow',
   'problemHeading',
   'problemIntro',
+  'problemImageAlt',
   'answerEyebrow',
   'answerHeading',
   'answerIntro',
-  'pathEyebrow',
-  'pathHeading',
-  'pathIntro',
   'visionEyebrow',
   'visionHeading',
   'pickHeading',
   'pickIntro',
+  'trialMessage',
+  'levelTestMessage',
 ] as const satisfies readonly (keyof CoursesStoryContent)[];
 export type CoursesStoryTextKey = (typeof COURSES_STORY_TEXT_KEYS)[number];
+
+// An age group shown as one page (its courses as tabs on /courses/<slug>)
+// instead of a list of cards that each open their own page. The texts that
+// differ per age group live on the age group (AgeGroupEntry.page); the ones
+// below are shared. {station} is replaced by the station ("Station 3", the
+// stage name before " · "), {count} by the number of courses.
+export type StationPagePlan = { title: LocalizedString; text: LocalizedString };
+export type StationPageContent = {
+  coursesEyebrow: LocalizedString;
+  coursesHeading: LocalizedString;
+  coursesIntro: LocalizedString;
+  payEyebrow: LocalizedString;
+  payHeading: LocalizedString;
+  payIntro: LocalizedString;
+  // Monthly, per term, full year
+  payPlans: StationPagePlan[];
+  // After the family discount badge ("-5%")
+  siblingNote: LocalizedString;
+  ctaHeading: LocalizedString;
+  ctaText: LocalizedString;
+};
+export const STATION_PAGE_TEXT_KEYS = [
+  'coursesEyebrow',
+  'coursesHeading',
+  'coursesIntro',
+  'payEyebrow',
+  'payHeading',
+  'payIntro',
+  'siblingNote',
+  'ctaHeading',
+  'ctaText',
+] as const satisfies readonly (keyof StationPageContent)[];
+export type StationPageTextKey = (typeof STATION_PAGE_TEXT_KEYS)[number];
+export const STATION_PAGE_PLAN_COUNT = 3;
+
+// An age group's own texts on its one-page layout
+export type AgeGroupPage = {
+  // Words wrapped in *stars* show in the age group's colour
+  heading: LocalizedString;
+  intro: LocalizedString;
+  // The caption under the coach video: who speaks, and what about
+  videoTitle: LocalizedString;
+  videoSubtitle: LocalizedString;
+  // The coach video uploaded for this page (uploads/courses), shown in place
+  // of the age group's image
+  videoFile?: string;
+  videoPoster?: string;
+};
+export const EMPTY_AGE_GROUP_PAGE: AgeGroupPage = {
+  heading: { en: '', fr: '' },
+  intro: { en: '', fr: '' },
+  videoTitle: { en: '', fr: '' },
+  videoSubtitle: { en: '', fr: '' },
+};
 
 // The "À propos" page: a flip gallery of photos beside the academy's story.
 // In the heading and the story, words wrapped in *stars* are highlighted;
@@ -450,6 +534,7 @@ export type SiteContent = {
   programs: Record<ProgramKey, ProgramCard>;
   method: MethodContent;
   coursesStory: CoursesStoryContent;
+  stationPage: StationPageContent;
   about: AboutContent;
   // The line under the logo in the footer
   footer: { tagline: LocalizedString };
@@ -474,4 +559,7 @@ export type SiteContent = {
   familyDiscountPercent: number;
   summerSchool: SummerSchoolSettings;
   holidayCamp: HolidayCamp;
+  // Which one-time content updates have been applied (see
+  // lib/content/store.ts, CONTENT_REVISION)
+  contentRevision: number;
 };

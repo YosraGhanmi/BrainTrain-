@@ -1,6 +1,7 @@
 import { readContent } from './store';
 import { detectAgeGroupSlug } from './age-range';
 import type { CourseEntry, AgeGroupEntry } from './types';
+import { EMPTY_AGE_GROUP_PAGE } from './types';
 
 // Validates references from the database (Child.ageGroupSlug,
 // CourseSession.courseSlug) against the site content, instead of duplicating
@@ -28,6 +29,9 @@ export const AGE_GROUP_TO_COMPLETE: AgeGroupEntry = {
   minAge: null,
   maxAge: null,
   stage: { en: '', fr: '' },
+  color: '#3d7fff',
+  singlePage: false,
+  page: EMPTY_AGE_GROUP_PAGE,
 };
 
 export async function ageGroupLookup(): Promise<(slug: string) => AgeGroupEntry> {

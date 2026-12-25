@@ -20,7 +20,7 @@ const TRAVEL = 0.62;
 // On the way in, the text under a title trails behind it by this much more
 const BODY_LAG = 0.45;
 // Each item's colour, bright enough to read on navy; they repeat past six
-const PALETTE = ['#5b8cff', '#ff8c42', '#2ec4b6', '#ff5d73', '#ffc145', '#a78bfa'];
+const PALETTE = ['#5b8cff', '#ff8c42', '#2ec4b6', '#8b6cff', '#ffc145', '#a78bfa'];
 // Each puzzle piece is drawn, line by line, over this share of the scroll
 // leading up to its item, so it is finished when its text arrives. The
 // first is drawn as the section comes into view.

@@ -1,12 +1,21 @@
 import { cache } from 'react';
 import { prisma } from '@/lib/db/prisma';
 import { parseAgeRange } from './age-range';
-import { PROGRAM_KEYS, COURSES_STORY_TEXT_KEYS } from './types';
+import { PROGRAM_KEYS, COURSES_STORY_TEXT_KEYS, STATION_PAGE_TEXT_KEYS } from './types';
 import { DEFAULT_PALMARES } from './palmares-defaults';
 import { DEFAULT_EVENTS } from './events-defaults';
 import { normalizeGaId } from '@/lib/analytics/ga';
 import { DEFAULT_HOLIDAY_CAMP, normalizeHolidayCamp } from './holiday-camp';
-import type { SiteContent, HeroVideo, HeroText, ProgramCard, MethodContent, AboutContent, ContactContent, FaqContent, ProgramKey, LocalizedString, StatEntry, TimelineEntry, CourseEntry, AgeGroupEntry, NewsPost, CalendarEvent, ClassFormat, SummerSchoolSettings, PalmaresContent, EventsContent, CoursesStoryContent, CoursesStoryTextKey } from './types';
+import type { SiteContent, HeroVideo, HeroText, ProgramCard, MethodContent, AboutContent, ContactContent, FaqContent, ProgramKey, LocalizedString, StatEntry, TimelineEntry, CourseEntry, AgeGroupEntry, NewsPost, CalendarEvent, ClassFormat, SummerSchoolSettings, PalmaresContent, EventsContent, CoursesStoryContent, CoursesStoryTextKey, StationPageContent, StationPageTextKey } from './types';
+
+// See migrate() below
+const CONTENT_REVISION = 1;
+// The age groups' names before they became stations, in both languages
+const OLD_STAGE_NAMES = ['Little Explorers', 'Young Builders', 'Inventors', 'Innovators', 'Les petits explorateurs', 'Les jeunes bâtisseurs', 'Les inventeurs', 'Les innovateurs'];
+// No red anywhere on the site: course colours that were red become violet
+const RED_COURSE_COLORS = ['#ff5a5f', '#ef4444', '#ef4b4b', '#d93f3f', '#e8303a', '#c83030', '#ff5d73'];
+const VIOLET = '#8b6cff';
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 // Everything the admin dashboard edits about the public site is one JSON
 // document in the site_content table (see prisma/schema.prisma).
@@ -267,137 +276,182 @@ const DEFAULT_CONTENT: SiteContent = {
       fr: 'Votre enfant utilise la technologie chaque jour. Ici, il *apprend à la créer*.',
     },
     intro: {
-      en: 'Robotics, coding, electronics, 3D design and entrepreneurship, taught step by step from age 4 to 18. Each stage builds on the last, and every child leaves with projects made with their own hands.',
-      fr: "Robotique, programmation, électronique, design 3D et entrepreneuriat, enseignés pas à pas de 4 à 18 ans. Chaque étape s'appuie sur la précédente, et chaque enfant repart avec des projets construits de ses propres mains.",
+      en: 'The future will be built with AI and technology. We make sure your child is one of the people building it.',
+      fr: "L'avenir se construira avec l'IA et la technologie. Nous faisons en sorte que votre enfant fasse partie de ceux qui le construisent.",
     },
-    problemEyebrow: { en: 'The problem', fr: 'Le constat' },
+    levelTestNote: {
+      en: 'Already has robotics or coding experience? Your child takes a level test first.',
+      fr: "Votre enfant a déjà fait de la robotique ou de la programmation ? Il passe d'abord un test de niveau.",
+    },
+    problemRoadTitle: { en: 'The problem', fr: 'Le constat' },
+    problemRoadText: {
+      en: 'Children grow up surrounded by technology. What they learn at school is a start, but to compete and build tomorrow’s tech, they need more.',
+      fr: "Les enfants grandissent entourés de technologie. Ce qu'ils apprennent à l'école est un début, mais pour rivaliser et construire la technologie de demain, il leur faut plus.",
+    },
+    answerRoadTitle: { en: 'Our answer', fr: 'Notre réponse' },
+    answerRoadText: {
+      en: 'A place where children learn by building, step by step.',
+      fr: 'Un lieu où les enfants apprennent en construisant, pas à pas.',
+    },
+    visionRoadTitle: { en: 'Our vision', fr: 'Notre vision' },
+    visionRoadText: {
+      en: 'Children who don’t just use technology, but build tomorrow’s world with it.',
+      fr: 'Des enfants qui ne se contentent pas d’utiliser la technologie, mais qui construisent avec elle le monde de demain.',
+    },
+    problemEyebrow: { en: 'The real problem', fr: 'Le vrai problème' },
     problemHeading: {
-      en: 'Children grow up surrounded by technology, but *few learn how it works*.',
-      fr: 'Les enfants grandissent entourés de technologie, mais *peu apprennent comment elle fonctionne*.',
+      en: 'The problem isn’t that technology isn’t taught. *It’s that it’s no longer enough.*',
+      fr: 'Le problème n’est pas que la technologie ne soit pas enseignée. *C’est que cela ne suffit plus.*',
     },
     problemIntro: {
-      en: 'Screens are everywhere. What is missing is the place where a child stops scrolling and starts building.',
-      fr: "Les écrans sont partout. Ce qui manque, c'est l'endroit où l'enfant arrête de faire défiler et commence à construire.",
+      en: 'In many schools, technology is still taught in a narrow scope. It doesn’t give students the skills they need today, or give the school the impact it deserves.',
+      fr: "Dans beaucoup d'écoles, la technologie est encore enseignée dans un cadre étroit. Elle ne donne pas aux élèves les compétences dont ils ont besoin aujourd'hui, ni à l'école l'impact qu'elle mérite.",
     },
+    problemImage: '/courses/problem-robot.jpg',
+    problemImageAlt: {
+      en: 'Two Braintrain students working together to assemble a small robot',
+      fr: 'Deux élèves de Braintrain assemblent ensemble un petit robot',
+    },
+    problemTags: [
+      { en: 'Code', fr: 'Code' },
+      { en: 'AI', fr: 'IA' },
+      { en: 'Robotics', fr: 'Robotique' },
+    ],
     problems: [
       {
-        title: { en: 'Watching instead of making', fr: 'Regarder plutôt que créer' },
+        title: { en: 'Traditional content', fr: 'Un contenu traditionnel' },
         body: {
-          en: 'Most of the time spent on screens is spent consuming. Very little of it teaches a child to imagine, test and build.',
-          fr: 'La plupart du temps passé devant un écran sert à consommer. Très peu apprend à imaginer, tester et construire.',
+          en: 'The subject doesn’t keep up with what students need in a fast-changing digital world.',
+          fr: 'La matière ne suit pas ce dont les élèves ont besoin dans un monde numérique qui change vite.',
         },
       },
       {
-        title: { en: 'Theory without practice', fr: 'Beaucoup de théorie, peu de pratique' },
+        title: { en: 'Limited impact', fr: 'Un impact limité' },
         body: {
-          en: 'At school, computing often stays on paper: few hands-on hours, few real projects, little room to try and get it wrong.',
-          fr: "À l'école, l'informatique reste souvent sur le papier : peu d'heures pratiques, peu de vrais projets, peu de place pour essayer et se tromper.",
+          en: 'Students finish the subject without building a real skill they can rely on.',
+          fr: 'Les élèves terminent la matière sans avoir acquis une vraie compétence sur laquelle compter.',
         },
       },
       {
-        title: { en: "Tomorrow's skills are not on the timetable", fr: "Les compétences de demain manquent à l'emploi du temps" },
+        title: { en: 'Weak results', fr: 'Des résultats faibles' },
         body: {
-          en: 'Logic, teamwork, problem solving and the confidence to present an idea are rarely taught as such.',
-          fr: "La logique, le travail en équipe, la résolution de problèmes et l'aisance pour présenter une idée sont rarement enseignés en tant que tels.",
+          en: 'No projects that show the impact, and no work students can present to parents and the community.',
+          fr: "Aucun projet qui montre l'impact, et aucun travail que les élèves peuvent présenter aux parents et à la communauté.",
+        },
+      },
+      {
+        title: { en: 'Not enough value', fr: 'Pas assez de valeur' },
+        body: {
+          en: 'The subject doesn’t raise the school’s academic standing as much as it could.',
+          fr: "La matière ne valorise pas autant qu'elle le pourrait le niveau académique de l'école.",
         },
       },
     ],
     answerEyebrow: { en: 'Our answer', fr: 'Notre réponse' },
     answerHeading: {
-      en: 'A place where children *learn by building*, step by step.',
-      fr: 'Un lieu où les enfants *apprennent en construisant*, pas à pas.',
+      en: '*Technology education*, rebuilt to be clear and practical.',
+      fr: "*L'enseignement de la technologie*, repensé pour être clair et concret.",
     },
     answerIntro: {
-      en: 'At BrainTrain, every session starts with a challenge and ends with something that works. The coach guides; the child imagines, tries, fixes and presents.',
-      fr: "Chez BrainTrain, chaque séance commence par un défi et se termine par quelque chose qui fonctionne. Le coach guide ; l'enfant imagine, essaie, corrige et présente.",
+      en: "A modern programme with clearer foundations, up-to-date content and a learning experience closer to children's future.",
+      fr: "Un programme moderne, avec des bases plus claires, un contenu à jour et une expérience d'apprentissage plus proche de l'avenir des enfants.",
     },
     answers: [
       {
-        title: { en: 'Hands on from the first session', fr: 'Les mains dans le projet dès la première séance' },
+        title: { en: 'A complete curriculum', fr: 'Un programme complet' },
         body: {
-          en: 'Robots, circuits, code and 3D models: children learn the ideas by using them, not by memorising them.',
-          fr: "Robots, circuits, code et modèles 3D : les notions s'apprennent en les utilisant, pas en les récitant.",
+          en: 'A clear structure that starts from the first level and grows with the child year after year.',
+          fr: "Une structure claire qui part du premier niveau et grandit avec l'enfant, année après année.",
         },
       },
       {
-        title: { en: 'A path for every age', fr: 'Un parcours pour chaque âge' },
+        title: { en: 'Coding and AI', fr: 'Programmation et IA' },
         body: {
-          en: 'Four stages from 4 to 18, each with its own courses, pace and goals, so a child is always challenged at the right level.',
-          fr: "Quatre étapes de 4 à 18 ans, chacune avec ses cours, son rythme et ses objectifs, pour que l'enfant soit toujours stimulé à son niveau.",
+          en: 'Modern concepts built into the programme, not added on as an extra.',
+          fr: 'Des notions modernes intégrées au programme, pas ajoutées en option.',
         },
       },
       {
-        title: { en: 'Small groups, real coaches', fr: 'Petits groupes, vrais coachs' },
+        title: { en: 'Hands-on learning', fr: 'Apprendre en pratiquant' },
         body: {
-          en: 'The coach follows each child, reviews what has been learned after every module and shows what to strengthen.',
-          fr: "Le coach suit chaque enfant, fait le point après chaque module et montre ce qu'il reste à renforcer.",
+          en: 'Every unit is built around real projects, not theory alone.',
+          fr: "Chaque module s'articule autour de vrais projets, pas seulement de la théorie.",
         },
       },
       {
-        title: { en: 'Projects that go further', fr: 'Des projets qui vont plus loin' },
+        title: { en: 'Digital skills for life', fr: 'Des compétences numériques pour la vie' },
         body: {
-          en: 'Children present their work to their families, and the most motivated go on to national and international competitions.',
-          fr: "Les enfants présentent leurs projets à leurs familles, et les plus motivés vont jusqu'aux compétitions nationales et internationales.",
+          en: 'Children gain thinking and working tools that stay with them long after the classroom.',
+          fr: 'Les enfants acquièrent des outils de réflexion et de travail qui les accompagnent bien après la classe.',
         },
       },
     ],
-    pathEyebrow: { en: 'The path', fr: 'Le parcours' },
-    pathHeading: {
-      en: 'From first discoveries to real projects, *one step at a time*.',
-      fr: "Des premières découvertes aux vrais projets, *une étape après l'autre*.",
-    },
-    pathIntro: {
-      en: 'Each age group is a stage. A child can join at any age, then move up a stage as they grow.',
-      fr: "Chaque tranche d'âge est une étape. On peut commencer à tout âge, puis monter d'une étape en grandissant.",
-    },
-    pathPitches: {
-      '4-5': {
-        en: 'Your child learns to focus, to share and to put feelings into words while building their first robots by hand. They come out more confident, more curious, and already asking when the next session is.',
-        fr: "Votre enfant apprend à se concentrer, à partager et à exprimer ce qu'il ressent, en construisant ses premiers robots de ses mains. Il en ressort plus confiant, plus curieux, et impatient de revenir la semaine suivante.",
-      },
-      '6-9': {
-        en: 'Here the screen becomes a tool: your child codes their own robot, invents a small project and learns to present it. They find out that a mistake is just a step, and gain a confidence they carry everywhere, classroom included.',
-        fr: "Ici, l'écran devient un outil : votre enfant programme son propre robot, invente un petit projet et apprend à le présenter. Il découvre qu'une erreur n'est qu'une étape, et gagne une confiance qu'il emporte partout, jusqu'en classe.",
-      },
-      '10-13': {
-        en: 'The age where anything becomes possible: electronics, 3D design and code to make real things that work. Your child goes from using technology to inventing it, with a coach by their side at every step.',
-        fr: "L'âge où tout devient possible : électronique, design 3D et programmation pour fabriquer de vrais objets qui fonctionnent. Votre enfant passe de celui qui utilise la technologie à celui qui l'invente, avec un coach à ses côtés à chaque étape.",
-      },
-      '14-18': {
-        en: 'Advanced Python, robotics and entrepreneurship: your teen builds portfolio-worthy projects, prepares for competitions and starts thinking like an engineer or a founder. A real head start for their studies and their future.',
-        fr: "Python avancé, robotique et entrepreneuriat : votre ado construit des projets dignes d'un portfolio, se prépare aux compétitions et pense déjà comme un ingénieur ou un fondateur. Une vraie longueur d'avance pour ses études et son avenir.",
-      },
-    },
     visionEyebrow: { en: 'Our vision', fr: 'Notre vision' },
     visionHeading: {
-      en: 'We want every child to leave BrainTrain\nready to *build what does not exist yet*.',
-      fr: "Nous voulons que chaque enfant quitte BrainTrain\nprêt à *construire ce qui n'existe pas encore*.",
+      en: 'A generation of Tunisian children who don’t just use technology, but *build tomorrow’s world* with it.',
+      fr: 'Une génération d’enfants tunisiens qui ne se contentent pas d’utiliser la technologie, mais qui *construisent avec elle le monde de demain*.',
     },
     visions: [
       {
-        title: { en: 'Think', fr: 'Penser' },
+        title: { en: 'Reveal', fr: 'Révéler' },
         body: {
-          en: 'Break a problem down, reason with logic and find more than one solution.',
-          fr: "Décomposer un problème, raisonner avec logique et trouver plus d'une solution.",
+          en: 'We believe every child has a potential waiting to be discovered.',
+          fr: 'Nous croyons que chaque enfant a un potentiel qui ne demande qu’à être découvert.',
         },
       },
       {
         title: { en: 'Create', fr: 'Créer' },
         body: {
-          en: 'Design, code and build their own projects, from the idea to the prototype.',
-          fr: "Concevoir, programmer et construire leurs propres projets, de l'idée au prototype.",
+          en: 'Through our programmes, children learn to build, create, communicate and defend their solutions.',
+          fr: 'Grâce à nos programmes, les enfants apprennent à construire, créer, communiquer et défendre leurs solutions.',
         },
       },
       {
-        title: { en: 'Dare', fr: 'Oser' },
+        title: { en: 'Lead', fr: 'Mener' },
         body: {
-          en: 'Work as a team, present their ideas with confidence and start something of their own.',
-          fr: 'Travailler en équipe, présenter leurs idées avec assurance et se lancer dans leurs propres projets.',
+          en: "Our students are Tunisia's ambassadors at Arab and international competitions, and we want many more to follow.",
+          fr: 'Nos élèves représentent la Tunisie dans les compétitions arabes et internationales, et nous voulons que beaucoup d’autres suivent.',
         },
       },
     ],
     pickHeading: { en: 'Where does your child start?', fr: 'Par où votre enfant commence-t-il ?' },
     pickIntro: { en: 'Pick an age group to see its courses.', fr: "Choisissez une tranche d'âge pour voir ses cours." },
+    trialMessage: {
+      en: 'Hello Braintrain Academy, I would like to book a free trial class for my child ({age}).',
+      fr: "Bonjour Braintrain Academy, je souhaite réserver une séance d'essai gratuite pour mon enfant ({age}).",
+    },
+    levelTestMessage: {
+      en: 'Hello Braintrain Academy, my child already has some experience. I would like to book a level test ({age}).',
+      fr: 'Bonjour Braintrain Academy, mon enfant a déjà un peu d’expérience. Je souhaite réserver un test de niveau ({age}).',
+    },
+  },
+  stationPage: {
+    coursesEyebrow: { en: '{count} courses, one programme', fr: '{count} cours, un seul programme' },
+    coursesHeading: { en: 'What your child will learn and build', fr: 'Ce que votre enfant va apprendre et construire' },
+    coursesIntro: {
+      en: 'Choose a course to see what your child learns and builds by the end of the year.',
+      fr: "Choisissez un cours pour voir ce que votre enfant apprend et construit d'ici la fin de l'année.",
+    },
+    payEyebrow: { en: 'Tuition rhythm', fr: 'Rythme de paiement' },
+    payHeading: { en: 'Three simple ways to pay', fr: 'Trois façons simples de payer' },
+    payIntro: {
+      en: 'Every course in {station} offers the same flexible payment options for families.',
+      fr: 'Chaque cours de la {station} propose les mêmes options de paiement souples aux familles.',
+    },
+    payPlans: [
+      { title: { en: 'Monthly', fr: 'Mensuel' }, text: { en: 'Pay each month', fr: 'Un paiement chaque mois' } },
+      { title: { en: 'Per term', fr: 'Par trimestre' }, text: { en: 'One payment every 3 months', fr: 'Un paiement tous les 3 mois' } },
+      { title: { en: 'Full year', fr: 'Année complète' }, text: { en: 'One payment for the year', fr: "Un seul paiement pour l'année" } },
+    ],
+    siblingNote: {
+      en: 'Off from the 2nd child enrolled in the same family.',
+      fr: 'dès le 2ᵉ enfant inscrit dans la même famille.',
+    },
+    ctaHeading: { en: 'Start with a free trial class', fr: "Commencez par une séance d'essai gratuite" },
+    ctaText: {
+      en: 'Visit Braintrain Academy in Sousse, meet the coaches, and let your child try a real session before enrolling.',
+      fr: "Venez à Braintrain Academy à Sousse, rencontrez les coachs et laissez votre enfant essayer une vraie séance avant de l'inscrire.",
+    },
   },
   about: {
     images: ['/ALL.png', '/About us 2.jpg', '/About us 1.jpg', '/About us 3.jpg'],
@@ -909,7 +963,7 @@ const DEFAULT_CONTENT: SiteContent = {
       slug: 'entrepreneuriat-6-9',
       title: { en: 'Entrepreneurship', fr: 'Entrepreneuriat' },
       icon: 'Rocket',
-      color: '#ff5a5f',
+      color: '#8b6cff',
       description: {
         en: 'Turn ideas into real ventures. Kids learn to spot opportunities, pitch a concept, and plan a mini business from the ground up.',
         fr: 'Transformer des idées en vrais projets. Les enfants apprennent à repérer des opportunités, à présenter un concept et à planifier une mini-entreprise de A à Z.',
@@ -960,7 +1014,7 @@ const DEFAULT_CONTENT: SiteContent = {
       slug: 'entrepreneuriat-10-13',
       title: { en: 'Entrepreneurship', fr: 'Entrepreneuriat' },
       icon: 'Rocket',
-      color: '#ff5a5f',
+      color: '#8b6cff',
       description: {
         en: 'Turn ideas into real ventures. Kids learn to spot opportunities, pitch a concept, and plan a mini business from the ground up.',
         fr: 'Transformer des idées en vrais projets. Les enfants apprennent à repérer des opportunités, à présenter un concept et à planifier une mini-entreprise de A à Z.',
@@ -1011,7 +1065,7 @@ const DEFAULT_CONTENT: SiteContent = {
       slug: 'entrepreneuriat-14-18',
       title: { en: 'Entrepreneurship', fr: 'Entrepreneuriat' },
       icon: 'Rocket',
-      color: '#ff5a5f',
+      color: '#8b6cff',
       description: {
         en: 'Turn ideas into real ventures. Kids learn to spot opportunities, pitch a concept, and plan a mini business from the ground up.',
         fr: 'Transformer des idées en vrais projets. Les enfants apprennent à repérer des opportunités, à présenter un concept et à planifier une mini-entreprise de A à Z.',
@@ -1432,7 +1486,15 @@ const DEFAULT_CONTENT: SiteContent = {
       image: '/age/4-5.jpg',
       minAge: 4,
       maxAge: 5,
-      stage: { en: 'Little Explorers', fr: 'Les petits explorateurs' },
+      stage: { en: 'Station 1 · Discover', fr: 'Station 1 · Discover' },
+      color: '#8b6cff',
+      singlePage: false,
+      page: {
+        heading: { en: "First steps into technology, *one discovery at a time*", fr: "Premiers pas dans la technologie, *une découverte à la fois*" },
+        intro: { en: "Emotions, ideas, structures and simple robots, explored through play with a coach by their side.", fr: "Émotions, idées, structures et petits robots, explorés en jouant, avec un coach à leurs côtés." },
+        videoTitle: { en: '', fr: '' },
+        videoSubtitle: { en: '', fr: '' },
+      },
     },
     {
       slug: '6-9',
@@ -1445,7 +1507,15 @@ const DEFAULT_CONTENT: SiteContent = {
       image: '/age/6-9.jpg',
       minAge: 6,
       maxAge: 9,
-      stage: { en: 'Young Builders', fr: 'Les jeunes bâtisseurs' },
+      stage: { en: 'Station 2 · Create', fr: 'Station 2 · Create' },
+      color: '#2f6fe8',
+      singlePage: false,
+      page: {
+        heading: { en: "Code, build and invent *their own projects*", fr: "Coder, construire et inventer *leurs propres projets*" },
+        intro: { en: "Robotics, coding and entrepreneurship basics through hands-on, playful projects.", fr: "Les bases de la robotique, de la programmation et de l’entrepreneuriat, à travers des projets pratiques et ludiques." },
+        videoTitle: { en: '', fr: '' },
+        videoSubtitle: { en: '', fr: '' },
+      },
     },
     {
       slug: '10-13',
@@ -1458,7 +1528,15 @@ const DEFAULT_CONTENT: SiteContent = {
       image: '/age/10-13.png',
       minAge: 10,
       maxAge: 13,
-      stage: { en: 'Inventors', fr: 'Les inventeurs' },
+      stage: { en: 'Station 3 · Engineer', fr: 'Station 3 · Engineer' },
+      color: '#e2701c',
+      singlePage: true,
+      page: {
+        heading: { en: "Build real projects that actually *work*", fr: "Construire de vrais projets qui *fonctionnent*" },
+        intro: { en: "Robotics, coding, electronics, 3D design and entrepreneurship: five hands-on programmes on one page.", fr: "Robotique, programmation, électronique, design 3D et entrepreneuriat : cinq programmes pratiques sur une seule page." },
+        videoTitle: { en: 'Amal Bouaziz · Coach', fr: 'Amal Bouaziz · Coach' },
+        videoSubtitle: { en: 'Robotics programme walkthrough', fr: 'Présentation du programme de robotique' },
+      },
     },
     {
       slug: '14-18',
@@ -1471,7 +1549,15 @@ const DEFAULT_CONTENT: SiteContent = {
       image: '/age/14-18.png',
       minAge: 14,
       maxAge: 18,
-      stage: { en: 'Innovators', fr: 'Les innovateurs' },
+      stage: { en: 'Station 4 · Lead', fr: 'Station 4 · Lead' },
+      color: '#0f9a8c',
+      singlePage: false,
+      page: {
+        heading: { en: "Lead projects that *prepare them for what comes next*", fr: "Mener des projets qui *préparent la suite*" },
+        intro: { en: "Advanced Python, robotics and entrepreneurship to prepare teens for real-world challenges.", fr: "Python avancé, robotique et entrepreneuriat pour préparer les adolescents aux défis du monde réel." },
+        videoTitle: { en: '', fr: '' },
+        videoSubtitle: { en: '', fr: '' },
+      },
     },
   ],
   news: [],
@@ -1493,7 +1579,47 @@ const DEFAULT_CONTENT: SiteContent = {
     },
   },
   holidayCamp: DEFAULT_HOLIDAY_CAMP,
+  contentRevision: CONTENT_REVISION,
 };
+
+// One-time updates to content already saved in the database, applied when it
+// is read; the next save from the admin stores the result with the new
+// revision, and they never run again.
+//  1 (December 2026): the Courses page redesign (new story, the path section
+//    gone), the age groups renamed to stations, no red course colours.
+function migrate(raw: Partial<SiteContent>): Partial<SiteContent> {
+  const revision = typeof raw.contentRevision === 'number' ? raw.contentRevision : 0;
+  if (revision >= CONTENT_REVISION) return raw;
+  const next: Partial<SiteContent> = { ...raw };
+
+  if (revision < 1) {
+    if (raw.coursesStory) {
+      const saved = raw.coursesStory as Partial<CoursesStoryContent>;
+      // The heading over the age group carousel did not change: keep it
+      next.coursesStory = {
+        ...DEFAULT_CONTENT.coursesStory,
+        pickHeading: toLocalized(saved.pickHeading, DEFAULT_CONTENT.coursesStory.pickHeading),
+        pickIntro: toLocalized(saved.pickIntro, DEFAULT_CONTENT.coursesStory.pickIntro),
+      };
+    }
+    if (Array.isArray(raw.ageGroups)) {
+      next.ageGroups = raw.ageGroups.map((g: any) => {
+        const fallback = DEFAULT_CONTENT.ageGroups.find((d) => d.slug === g.slug);
+        const stage = toLocalized(g.stage, { en: '', fr: '' });
+        // Renamed only where the old name was never changed from the admin
+        return fallback && (!stage.en || OLD_STAGE_NAMES.includes(stage.en)) ? { ...g, stage: fallback.stage } : g;
+      });
+    }
+    if (Array.isArray(raw.courses)) {
+      next.courses = raw.courses.map((c: any) =>
+        RED_COURSE_COLORS.includes(String(c.color ?? '').toLowerCase()) ? { ...c, color: VIOLET } : c,
+      );
+    }
+  }
+
+  next.contentRevision = CONTENT_REVISION;
+  return next;
+}
 
 // `data/content.json` may still hold plain strings for fields that used to be
 // English-only, from before French support existed — normalize those into
@@ -1508,7 +1634,8 @@ function toLocalized(value: unknown, fallback: LocalizedString): LocalizedString
   return fallback;
 }
 
-function normalize(raw: Partial<SiteContent>): SiteContent {
+function normalize(saved: Partial<SiteContent>): SiteContent {
+  const raw = migrate(saved);
   const merged = { ...DEFAULT_CONTENT, ...raw };
 
   const stats: StatEntry[] = (raw.stats ?? DEFAULT_CONTENT.stats).map((s: any) => ({
@@ -1571,6 +1698,11 @@ function normalize(raw: Partial<SiteContent>): SiteContent {
     const label = toLocalized(g.label, { en: '', fr: '' });
     // Groups saved before age ranges existed: read the range off the label
     const parsed = parseAgeRange(label.en) ?? parseAgeRange(String(g.slug ?? ''));
+    // Groups saved before their page existed start from the default wording
+    // of the group with the same slug
+    const fallback = DEFAULT_CONTENT.ageGroups.find((d) => d.slug === g.slug);
+    const empty = { en: '', fr: '' };
+    const pageText = (key: 'heading' | 'intro' | 'videoTitle' | 'videoSubtitle') => toLocalized(g.page?.[key], fallback?.page[key] ?? empty);
     return {
       ...g,
       label,
@@ -1578,6 +1710,16 @@ function normalize(raw: Partial<SiteContent>): SiteContent {
       minAge: typeof g.minAge === 'number' ? g.minAge : (parsed?.minAge ?? null),
       maxAge: typeof g.maxAge === 'number' ? g.maxAge : (parsed?.maxAge ?? null),
       stage: toLocalized(g.stage, { en: '', fr: '' }),
+      color: typeof g.color === 'string' && HEX_COLOR.test(g.color) ? g.color : (fallback?.color ?? '#3d7fff'),
+      singlePage: typeof g.singlePage === 'boolean' ? g.singlePage : (fallback?.singlePage ?? false),
+      page: {
+        heading: pageText('heading'),
+        intro: pageText('intro'),
+        videoTitle: pageText('videoTitle'),
+        videoSubtitle: pageText('videoSubtitle'),
+        videoFile: typeof g.page?.videoFile === 'string' && g.page.videoFile ? g.page.videoFile : undefined,
+        videoPoster: typeof g.page?.videoPoster === 'string' && g.page.videoPoster ? g.page.videoPoster : undefined,
+      },
     };
   });
 
@@ -1720,13 +1862,21 @@ function normalize(raw: Partial<SiteContent>): SiteContent {
     problems: storyPoints('problems'),
     answers: storyPoints('answers'),
     visions: storyPoints('visions'),
-    // Saved pitches, then the defaults for any slug never saved
-    pathPitches: Object.fromEntries(
-      [...new Set([...Object.keys(ds.pathPitches), ...Object.keys(rawStory.pathPitches ?? {})])].map((slug) => [
-        slug,
-        toLocalized(rawStory.pathPitches?.[slug], ds.pathPitches[slug] ?? { en: '', fr: '' }),
-      ]),
-    ),
+    problemImage: typeof rawStory.problemImage === 'string' ? rawStory.problemImage : ds.problemImage,
+    problemTags: ds.problemTags.map((fallback, i) => toLocalized(rawStory.problemTags?.[i], fallback)),
+  };
+
+  const rawStation: Partial<StationPageContent> = raw.stationPage ?? {};
+  const dsp = DEFAULT_CONTENT.stationPage;
+  const stationPage: StationPageContent = {
+    ...(Object.fromEntries(STATION_PAGE_TEXT_KEYS.map((key) => [key, toLocalized(rawStation[key], dsp[key])])) as Pick<
+      StationPageContent,
+      StationPageTextKey
+    >),
+    payPlans: dsp.payPlans.map((fallback, i) => ({
+      title: toLocalized(rawStation.payPlans?.[i]?.title, fallback.title),
+      text: toLocalized(rawStation.payPlans?.[i]?.text, fallback.text),
+    })),
   };
 
   const footer = { tagline: toLocalized(raw.footer?.tagline, DEFAULT_CONTENT.footer.tagline) };
@@ -1863,7 +2013,7 @@ function normalize(raw: Partial<SiteContent>): SiteContent {
     })),
   };
 
-  return { ...merged, heroVideo, heroText, programs, method, coursesStory, about, contact, faq, footer, analytics, palmares, events, stats, timeline, timelineIntro, courses, ageGroups, news, calendarEvents, classFormat, familyDiscountPercent, summerSchool, holidayCamp: raw.holidayCamp ? normalizeHolidayCamp(raw.holidayCamp) : DEFAULT_HOLIDAY_CAMP };
+  return { ...merged, heroVideo, heroText, programs, method, coursesStory, stationPage, contentRevision: CONTENT_REVISION, about, contact, faq, footer, analytics, palmares, events, stats, timeline, timelineIntro, courses, ageGroups, news, calendarEvents, classFormat, familyDiscountPercent, summerSchool, holidayCamp: raw.holidayCamp ? normalizeHolidayCamp(raw.holidayCamp) : DEFAULT_HOLIDAY_CAMP };
 }
 
 const CONTENT_ID = 'main';

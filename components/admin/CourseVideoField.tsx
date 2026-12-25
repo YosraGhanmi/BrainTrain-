@@ -30,6 +30,9 @@ export default function CourseVideoField({
   videoPoster,
   videoPortrait,
   videoUrl,
+  label = 'Course video',
+  allowLink = true,
+  showPreview = true,
   onBusyChange,
   onChange,
 }: {
@@ -37,7 +40,12 @@ export default function CourseVideoField({
   videoPoster?: string;
   videoPortrait?: boolean;
   videoUrl?: string;
-  onBusyChange: (busy: boolean) => void;
+  label?: string;
+  // Offer a YouTube link as the alternative to an uploaded video
+  allowLink?: boolean;
+  // Play the attached video here (off when the page shows it elsewhere)
+  showPreview?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   onChange?: (value: CourseVideoValue) => void;
 }) {
   const id = useId();
@@ -52,7 +60,7 @@ export default function CourseVideoField({
   const [error, setError] = useState<string | null>(null);
 
   const busy = phase !== 'idle';
-  useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
+  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
   useEffect(() => onChange?.({ attached, link }), [attached, link, onChange]);
   // Leaving the form mid-way stops the work
   useEffect(() => () => job.current?.abort(), []);
@@ -106,7 +114,7 @@ export default function CourseVideoField({
 
       <div className="space-y-2">
         <label htmlFor={`${id}-file`} className="block text-xs font-semibold uppercase tracking-[0.2em] text-stone">
-          Course video
+          {label}
         </label>
         <input
           ref={fileInput}
@@ -138,6 +146,7 @@ export default function CourseVideoField({
           </div>
         ) : attached ? (
           <div className="space-y-3">
+            {showPreview ? (
             <video
               src={attached.videoFile}
               poster={attached.videoPoster || undefined}
@@ -145,6 +154,9 @@ export default function CourseVideoField({
               preload="metadata"
               className={`rounded-xl bg-black ${attached.portrait ? 'max-h-80' : 'w-full max-w-md'}`}
             />
+            ) : (
+              <p className="text-sm text-ink">Video ready.</p>
+            )}
             <div className="flex gap-2">
               <button type="button" onClick={() => fileInput.current?.click()} className={buttonClass}>
                 Replace
@@ -167,6 +179,7 @@ export default function CourseVideoField({
         ) : null}
       </div>
 
+      {allowLink ? (
       <div className="space-y-2">
         <label htmlFor={`${id}-link`} className="block text-xs font-semibold uppercase tracking-[0.2em] text-stone">
           YouTube link (optional)
@@ -183,6 +196,7 @@ export default function CourseVideoField({
         {attached ? <p className="text-xs text-stone">Remove the uploaded video to use a YouTube link instead.</p> : null}
         {badLink && !attached ? <p className="text-sm text-red-600">This isn&apos;t a YouTube link</p> : null}
       </div>
+      ) : null}
     </div>
   );
 }

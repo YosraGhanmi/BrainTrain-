@@ -40,12 +40,31 @@
     "events": "Our journey"
   },
   "coursesStory": {
-    "seePath": "See the path",
     "preregister": "Pre-register",
-    "step": "Step {number}",
     "chapters": "The parts of this page",
-    "coursesIn": "Courses for {group}",
-    "seeCourses": "See the {group} courses"
+    "bookTrial": "Book a free trial class",
+    "bookLevelTest": "Book a level test",
+    "smallGroups": "Small groups",
+    "seeCourses": "See courses",
+    "pickAria": "Age groups"
+  },
+  "station": {
+    "allAgeGroups": "All age groups",
+    "keyFacts": "Key programme facts",
+    "perSession": "per session",
+    "kidsMax": "kids max",
+    "disciplines": "disciplines",
+    "yearsOld": "years old",
+    "sessions": "sessions",
+    "sessionsMeta": "{count} sessions · {hours}",
+    "bookTrial": "Book a free trial class",
+    "alreadyExperienced": "Already has experience?",
+    "bookLevelTest": "Book a level test",
+    "playVideo": "Play the coach video",
+    "coursesTabs": "{station} courses",
+    "outcome": "By the end of the year",
+    "skills": "What your child learns",
+    "enrollIn": "Enroll in {course}"
   },
   "courses": {
     "seeMore": "See more",

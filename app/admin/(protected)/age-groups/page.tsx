@@ -1,9 +1,10 @@
 import { readContent } from '@/lib/content/store';
+import Link from 'next/link';
 import { upsertAgeGroup, deleteAgeGroup } from '@/lib/admin/actions';
 import { requireAdminOnly } from '@/lib/admin/guard';
 import DeleteIconButton from '@/components/admin/DeleteIconButton';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
-import type { AgeGroupEntry } from '@/lib/content/types';
+import { EMPTY_AGE_GROUP_PAGE, type AgeGroupEntry } from '@/lib/content/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
+
+const inputClass =
+  'w-full rounded-xl border border-ink/10 bg-slate-50 px-4 py-2.5 text-sm text-ink outline-none focus:border-ink/30';
 
 function AgeGroupForm({ group, isNew }: { group: AgeGroupEntry; isNew: boolean }) {
   return (
@@ -99,12 +103,37 @@ function AgeGroupForm({ group, isNew }: { group: AgeGroupEntry; isNew: boolean }
         </Field>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Stage name (English, optional, e.g. Little Explorers)">
-            <input name="stage_en" defaultValue={group.stage.en} className="w-full rounded-xl border border-ink/10 bg-slate-50 px-4 py-2.5 text-sm text-ink outline-none focus:border-ink/30" />
+          <Field label="Station name (English, optional, e.g. Station 1 · Discover)">
+            <input name="stage_en" defaultValue={group.stage.en} className={inputClass} />
           </Field>
-          <Field label="Stage name (French, optional, ex. Les petits explorateurs)">
-            <input name="stage_fr" defaultValue={group.stage.fr} className="w-full rounded-xl border border-ink/10 bg-slate-50 px-4 py-2.5 text-sm text-ink outline-none focus:border-ink/30" />
+          <Field label="Station name (French, optional, ex. Station 1 · Discover)">
+            <input name="stage_fr" defaultValue={group.stage.fr} className={inputClass} />
           </Field>
+          <p className="-mt-2 text-xs text-stone sm:col-span-2">
+            The part before the &quot;·&quot; shows on the photo of the age group&apos;s card on the Courses page, the part after it
+            under the ages.
+          </p>
+        </div>
+
+        <div className="space-y-2 rounded-xl border border-ink/10 bg-slate-50/60 p-4">
+          <label className="flex items-start gap-3 text-sm text-ink">
+            <input type="checkbox" name="singlePage" defaultChecked={group.singlePage} className="mt-0.5 h-4 w-4" />
+            <span>
+              <span className="font-semibold">All its courses on one page</span>
+              <span className="block text-xs text-stone">
+                The courses show as tabs on the age group&apos;s page, and each course&apos;s own page redirects there.
+                Unticked: a card per course, each opening its own page.
+              </span>
+            </span>
+          </label>
+          {group.singlePage && !isNew ? (
+            <Link
+              href={`/admin/courses/station/${encodeURIComponent(group.slug)}`}
+              className="inline-flex text-xs font-semibold text-accent underline-offset-2 hover:underline"
+            >
+              Edit this page (heading, coach video, texts) in Courses
+            </Link>
+          ) : null}
         </div>
 
         <Field label="Image (shown on the age group's card, optional)">
@@ -128,9 +157,10 @@ function AgeGroupForm({ group, isNew }: { group: AgeGroupEntry; isNew: boolean }
   );
 }
 
-export default async function AdminAgeGroupsPage() {
+export default async function AdminAgeGroupsPage(props: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   await requireAdminOnly();
-  const { ageGroups } = (await readContent());
+  const { ageGroups } = await readContent();
   const blank: AgeGroupEntry = {
     slug: '',
     label: { en: '', fr: '' },
@@ -140,11 +170,17 @@ export default async function AdminAgeGroupsPage() {
     minAge: null,
     maxAge: null,
     stage: { en: '', fr: '' },
+    color: '#3d7fff',
+    singlePage: false,
+    page: EMPTY_AGE_GROUP_PAGE,
   };
 
   return (
     <div>
       <h1 className="text-center font-display text-4xl font-semibold text-ink">Age groups</h1>
+
+      {searchParams.saved ? <p className="mt-6 text-center text-sm font-semibold text-emerald-600">Saved.</p> : null}
+      {searchParams.error ? <p className="mt-6 text-center text-sm font-semibold text-red-600">Check the label and the ages.</p> : null}
 
       <div className="mt-8 space-y-6">
         <AgeGroupForm group={blank} isNew />
@@ -152,6 +188,7 @@ export default async function AdminAgeGroupsPage() {
         {ageGroups.map((group) => (
           <AgeGroupForm key={group.slug} group={group} isNew={false} />
         ))}
+
       </div>
     </div>
   );

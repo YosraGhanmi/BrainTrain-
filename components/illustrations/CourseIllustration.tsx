@@ -8,7 +8,7 @@ function Robot({ color }: { color: string }) {
   return (
     <svg viewBox="-20 0 200 200" className="h-full w-full">
       <rect x="60" y="20" width="12" height="18" fill={LINE} />
-      <circle cx="66" cy="16" r="7" fill="#ff8fa3" />
+      <circle cx="66" cy="16" r="7" fill="#2ec4b6" />
       <rect x="35" y="38" width="90" height="60" rx="18" fill={color} />
       <circle cx="60" cy="66" r="9" fill="#fff" />
       <circle cx="100" cy="66" r="9" fill="#fff" />
@@ -53,7 +53,7 @@ function Rocket({ color }: { color: string }) {
       <circle cx="100" cy="80" r="16" fill={color} opacity="0.85" />
       <circle cx="100" cy="80" r="6" fill="#fff" />
       <path d="M84 138h32l-10 24c-3 8-9 8-12 0z" fill="#ffb020" strokeLinejoin="round" />
-      <path d="M90 138h20l-6 40c-2 6-6 6-8 0z" fill="#ff5a5f" strokeLinejoin="round" />
+      <path d="M90 138h20l-6 40c-2 6-6 6-8 0z" fill={color} strokeLinejoin="round" />
     </svg>
   );
 }
@@ -165,4 +165,11 @@ export default function CourseIllustration({
       )}
     </div>
   );
+}
+
+// Only the drawing, filling its box, without the soft halo behind it: for
+// places that draw their own background (the age group page's course tabs)
+export function CourseArt({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
+  const Illustration = ILLUSTRATIONS.get(Icon);
+  return Illustration ? <Illustration color={color} /> : <Icon className="h-3/5 w-3/5" style={{ color }} strokeWidth={1.5} />;
 }

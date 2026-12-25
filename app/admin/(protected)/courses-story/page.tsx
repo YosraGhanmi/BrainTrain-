@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { readContent } from '@/lib/content/store';
 import { updateCoursesStory } from '@/lib/admin/actions';
 import { requireAdminOnly } from '@/lib/admin/guard';
@@ -65,7 +64,7 @@ function Points({ name, label, points }: { name: string; label: string; points: 
   );
 }
 
-export default async function AdminCoursesStoryPage(props: { searchParams: Promise<{ saved?: string }> }) {
+export default async function AdminCoursesStoryPage(props: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const searchParams = await props.searchParams;
   await requireAdminOnly();
   const content = await readContent();
@@ -79,69 +78,77 @@ export default async function AdminCoursesStoryPage(props: { searchParams: Promi
     <div>
       <h1 className="text-center font-display text-4xl font-semibold text-ink">Courses page story</h1>
       <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-stone">
-        The Courses page tells a story in six parts before parents pick an age group: the problem, our answer, the path from 4 to 18,
-        the vision, then the picker. Leave a field empty to hide it.
+        The Courses page opens with the age group picker, then a road with three stops leads to the problem, our answer and the
+        vision, and the age group carousel closes the page. Leave a field empty to hide it.
       </p>
 
       {searchParams.saved ? <p className="mt-6 text-center text-sm font-semibold text-emerald-600">Saved.</p> : null}
+      {searchParams.error ? <p className="mt-6 text-center text-sm font-semibold text-red-600">The photo must be an image.</p> : null}
 
       <form action={updateCoursesStory} className="mt-8 space-y-6">
-        <Section step={1} title="Opening" hint="The top of the page, with the age group photos beside it.">
+        <Section step={1} title="Opening" hint="The top of the page. The age group cards beside it come from Age groups (their photo, ages and station name).">
           {text('eyebrow', 'Small line above')}
           {text('heading', `Heading, ${stars}`, 2)}
           {text('intro', 'Text under the heading', 3)}
+          {text('levelTestNote', 'Note for children with experience (the "Book a level test" link follows it)', 2)}
+          {text('pickHeading', 'Heading over the age group cards (also over the carousel at the bottom)')}
+          {text('pickIntro', 'Text under it')}
         </Section>
 
-        <Section step={2} title="The problem" hint="What is missing today for children. Points with an empty title are hidden.">
+        <Section step={2} title="The road" hint="The three stops under the opening, each linking to its part of the page.">
+          {text('problemRoadTitle', 'Stop 1: name')}
+          {text('problemRoadText', 'Stop 1: text', 2)}
+          {text('answerRoadTitle', 'Stop 2: name')}
+          {text('answerRoadText', 'Stop 2: text', 2)}
+          {text('visionRoadTitle', 'Stop 3: name')}
+          {text('visionRoadText', 'Stop 3: text', 2)}
+        </Section>
+
+        <Section step={3} title="The problem" hint="What is missing today, beside a photo. Points with an empty title are hidden.">
           {text('problemEyebrow', 'Small line above')}
           {text('problemHeading', `Heading, ${stars}`, 2)}
           {text('problemIntro', 'Text under the heading', 2)}
+          <div className="space-y-2">
+            <label htmlFor="problemImage" className={labelClass}>
+              Photo (a square photo works best)
+            </label>
+            <div className="flex items-center gap-4">
+              {story.problemImage ? (
+                <img src={story.problemImage} alt="" className="h-20 w-20 rounded-xl border border-ink/10 object-cover" />
+              ) : null}
+              <input id="problemImage" name="problemImage" type="file" accept="image/*" className="block flex-1 text-sm text-ink" />
+            </div>
+          </div>
+          {text('problemImageAlt', 'What the photo shows, for screen readers')}
+          <div className="space-y-3 rounded-xl border border-ink/10 bg-slate-50/60 p-4">
+            <p className="text-sm font-semibold text-ink">Labels around the photo (code, AI, robotics icons, in that order)</p>
+            {story.problemTags.map((tag, i) => (
+              <LangField key={i} name={`problemTag${i}`} label={`Label ${i + 1}`} value={tag} />
+            ))}
+          </div>
           <Points name="problems" label="Problem" points={story.problems} />
         </Section>
 
-        <Section step={3} title="Our answer" hint="How BrainTrain answers it. Points with an empty title are hidden.">
+        <Section step={4} title="Our answer" hint="How BrainTrain answers it, on the turning wheel. Points with an empty title are hidden.">
           {text('answerEyebrow', 'Small line above')}
           {text('answerHeading', `Heading, ${stars}`, 2)}
           {text('answerIntro', 'Text under the heading', 2)}
           <Points name="answers" label="Answer" points={story.answers} />
         </Section>
 
-        <Section step={4} title="The path" hint="One step per age group, in order.">
-          {text('pathEyebrow', 'Small line above')}
-          {text('pathHeading', `Heading, ${stars}`, 2)}
-          {text('pathIntro', 'Text under the heading', 2)}
-          {content.ageGroups.map((g) => (
-            <div key={g.slug} className="space-y-3 rounded-xl border border-ink/10 bg-slate-50/60 p-4">
-              <p className="text-sm font-semibold text-ink">
-                {g.stage.en || g.label.en} ({g.label.en})
-              </p>
-              <LangField
-                name={`pathPitch_${g.slug}`}
-                label="Text for parents"
-                value={story.pathPitches[g.slug] ?? { en: '', fr: '' }}
-                rows={3}
-              />
-            </div>
-          ))}
-          <p className="text-sm text-stone">
-            Each step shows an age group&apos;s name, ages and photo, with the text above (or, left empty, the age group&apos;s
-            description). Change the name, ages and photo in{' '}
-            <Link href="/admin/age-groups" className="font-semibold text-accent hover:underline">
-              Age groups
-            </Link>
-            .
-          </p>
-        </Section>
-
-        <Section step={5} title="The vision" hint="Where the path leads, with an icon per quality (a lightbulb, building blocks, a flag). Line breaks in the statement are kept.">
+        <Section step={5} title="The vision" hint="Where it leads, with an icon per quality (a lightbulb, building blocks, a flag). Line breaks in the statement are kept.">
           {text('visionEyebrow', 'Small line above')}
           {text('visionHeading', `Statement, ${stars}`, 3)}
           <Points name="visions" label="Quality" points={story.visions} />
         </Section>
 
-        <Section step={6} title="The picker" hint="The age group carousel at the bottom of the page.">
-          {text('pickHeading', 'Heading')}
-          {text('pickIntro', 'Text under the heading')}
+        <Section
+          step={6}
+          title="WhatsApp messages"
+          hint={'The messages the "Book a free trial class" and "Book a level test" buttons open in WhatsApp, here and on the age group pages. {age} is replaced by the age group (6-9 years); on a page without one, "({age})" is left out.'}
+        >
+          {text('trialMessage', 'Free trial class', 2)}
+          {text('levelTestMessage', 'Level test', 2)}
         </Section>
 
         <div className="flex justify-end">

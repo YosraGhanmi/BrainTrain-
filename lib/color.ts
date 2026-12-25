@@ -65,3 +65,43 @@ export function rotateHue(hex: string, degrees: number): string {
   const midL = Math.min(Math.max(l, 0.4), 0.65);
   return hslToHex(h + degrees, vividS, midL);
 }
+
+// A course's colours on its age group page: the accent (labels, buttons,
+// dark enough for white text and for text on white), two light tints for
+// backgrounds, and a border. The site's own course colours have hand-picked
+// values; any other colour gets derived ones.
+export type CoursePalette = { accent: string; tint: string; tint2: string; border: string };
+
+const COURSE_PALETTES: Record<string, CoursePalette> = {
+  '#f7b500': { accent: '#b87400', tint: '#fff8e6', tint2: '#ffefc4', border: '#f1d68a' },
+  '#3d7fff': { accent: '#3d7fff', tint: '#eef4ff', tint2: '#dde9ff', border: '#c2d7ff' },
+  '#8b6cff': { accent: '#7554f5', tint: '#f4f0ff', tint2: '#e8e0ff', border: '#d6caff' },
+  '#00b894': { accent: '#0c8f82', tint: '#eafaf7', tint2: '#d4f3ed', border: '#b0e7de' },
+  '#ff8c42': { accent: '#d96514', tint: '#fff3e9', tint2: '#ffe6d3', border: '#f8cfae' },
+};
+
+function luminance(hex: string): number {
+  const channel = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const [r, g, b] = hexToRgb(hex);
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function mixWithWhite(hex: string, share: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  const mix = (v: number) => Math.round(255 - (255 - v) * share).toString(16).padStart(2, '0');
+  return `#${mix(r)}${mix(g)}${mix(b)}`;
+}
+
+export function coursePalette(color: string): CoursePalette {
+  const key = color.toLowerCase();
+  if (COURSE_PALETTES[key]) return COURSE_PALETTES[key];
+  if (!/^#[0-9a-f]{6}$/.test(key)) return COURSE_PALETTES['#3d7fff'];
+  // Darkened step by step until white text on it is readable (4.5:1)
+  const [h, s, l] = rgbToHsl(...hexToRgb(key));
+  let accent = key;
+  for (let light = l; light > 0.15 && 1.05 / (luminance(accent) + 0.05) < 4.5; light -= 0.03) accent = hslToHex(h, s, light);
+  return { accent, tint: mixWithWhite(key, 0.1), tint2: mixWithWhite(key, 0.22), border: mixWithWhite(key, 0.45) };
+}

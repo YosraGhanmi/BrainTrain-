@@ -1,14 +1,35 @@
 'use client';
 
 import Link from 'next/link';
-import { Plus, Sun } from 'lucide-react';
+import { PanelsTopLeft, Plus, Sun } from 'lucide-react';
 import { deleteCourse } from '@/lib/admin/actions';
 import DeleteIconButton from '@/components/admin/DeleteIconButton';
 import { getIcon } from '@/lib/content/icons';
 import type { AgeGroupEntry, CourseEntry } from '@/lib/content/types';
 
 // The courses, grouped by age group. A course opens in the course editor
-// (/admin/courses/<slug>).
+// (/admin/courses/<slug>). An age group shown as one page starts its row with
+// that page, which opens in the station page editor.
+
+function StationPageSquare({ group, accentColor }: { group: AgeGroupEntry; accentColor: string }) {
+  const name = group.stage.en.split('·')[0].trim() || group.label.en;
+  return (
+    <Link
+      href={`/admin/courses/station/${encodeURIComponent(group.slug)}`}
+      className="flex aspect-square w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-t-4 border-ink/10 p-4 pt-6 text-center shadow-soft transition hover:-translate-y-1 hover:shadow-lg"
+      style={{ borderTopColor: accentColor, backgroundColor: `${group.color}14` }}
+    >
+      <span
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white"
+        style={{ backgroundColor: group.color }}
+      >
+        <PanelsTopLeft className="h-6 w-6" />
+      </span>
+      <span className="text-sm font-semibold leading-snug text-ink">{name} page</span>
+      <span className="text-xs leading-snug text-stone">Heading, coach video and the texts around the courses</span>
+    </Link>
+  );
+}
 
 function CourseSquare({
   course,
@@ -68,7 +89,7 @@ export default function CoursesManager({
       </div>
 
       {groupedCourses.map(({ group, color, courses }) => {
-        if (courses.length === 0) return null;
+        if (courses.length === 0 && !group.singlePage) return null;
         return (
           <div key={group.slug}>
             <h2
@@ -76,8 +97,10 @@ export default function CoursesManager({
               style={{ backgroundColor: `${color}40` }}
             >
               {group.label.en}
+              {group.singlePage ? <span className="ml-2 font-semibold normal-case tracking-normal text-stone">· one page</span> : null}
             </h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
+              {group.singlePage ? <StationPageSquare group={group} accentColor={color} /> : null}
               {courses.map((course) => (
                 <CourseSquare key={course.slug} course={course} accentColor={color} />
               ))}

@@ -2,12 +2,17 @@ import type { Metadata } from 'next';
 import Navbar from '@/components/navbar/Navbar';
 import Footer from '@/components/footer/Footer';
 import AgeGroupCoverflow from '@/components/carousel/AgeGroupCoverflow';
-import CoursesStory, { type PathStep } from '@/components/courses/CoursesStory';
+import CoursesStory from '@/components/courses/CoursesStory';
+import type { PickerGroup } from '@/components/courses/HeroAgeParts';
 import { readContent } from '@/lib/content/store';
+import { splitStage } from '@/lib/content/station';
 import type { AppLocale } from '@/i18n/routing';
 import { absoluteUrl, localeAlternates } from '@/lib/seo';
 
 export const revalidate = 300;
+
+// The picker's card colours, one per age group in order
+const PICKER_COLORS = ['#ff8c42', '#2ec4b6', '#3d7fff', '#8b6cff'];
 
 const METADATA_BY_LOCALE: Record<string, Metadata> = {
   en: {
@@ -48,14 +53,23 @@ export default async function CoursesPage(props: { params: Promise<{ locale: App
     image: g.image,
   }));
 
-  // The path: one step per age group, with its text for parents (or, left
-  // empty, the age group's description)
-  const story = content.coursesStory;
-  const steps: PathStep[] = ageGroups.map((g) => {
-    const pitch = story.pathPitches[g.slug];
-    return { ...g, description: (pitch && text(pitch)) || g.description };
-  });
+  // The picker beside the opening: each age group's station ("Station 2")
+  // on its photo, then its ages and its name ("Create")
+  const groups: PickerGroup[] = ageGroups.map((g, i) => ({
+    slug: g.slug,
+    label: g.label,
+    ...splitStage(g.stage),
+    image: g.image,
+    color: PICKER_COLORS[i % PICKER_COLORS.length],
+  }));
+  const ageLabels = Object.fromEntries(ageGroups.map((g) => [g.slug, g.label]));
 
+  // The opening's info line: the neighbourhood and city, and the phone
+  const { address, phone, whatsapp } = content.contact;
+  const neighbourhood = address.street.split(',').pop()?.trim() ?? '';
+  const place = [neighbourhood, address.city].filter(Boolean).join(', ');
+
+  const story = content.coursesStory;
   const pickHeading = text(story.pickHeading);
   const pickIntro = text(story.pickIntro);
 
@@ -63,13 +77,16 @@ export default async function CoursesPage(props: { params: Promise<{ locale: App
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <Navbar />
       <main className="flex-1">
-        <CoursesStory story={story} steps={steps} locale={locale} />
+        <CoursesStory story={story} groups={groups} ageLabels={ageLabels} contact={{ whatsapp, phone, place }} locale={locale} />
 
-        {/* 6. The picker */}
-        <section id="choisir" className="scroll-mt-24 px-6 pb-24 pt-20 md:px-10 lg:px-16 lg:pt-28">
+        {/* 5. The age group carousel. The #choisir anchor is on the picker
+            beside the opening, the first one a visitor reaches. */}
+        <section aria-labelledby={pickHeading ? 'groupes-titre' : undefined} className="px-6 pb-24 pt-20 md:px-10 lg:px-16 lg:pt-28">
           <div className="mx-auto max-w-6xl">
             {pickHeading ? (
-              <h2 className="text-center font-display text-3xl font-semibold leading-tight tracking-tight text-navy sm:text-4xl">{pickHeading}</h2>
+              <h2 id="groupes-titre" className="text-center font-display text-3xl font-semibold leading-tight tracking-tight text-navy sm:text-4xl">
+                {pickHeading}
+              </h2>
             ) : null}
             {pickIntro ? <p className="mt-4 text-center text-lg text-stone">{pickIntro}</p> : null}
 

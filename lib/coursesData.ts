@@ -46,6 +46,8 @@ export type AgeGroup = {
   icon: LucideIcon;
   image: string;
   stage: string;
+  // Shown as one page with its courses as tabs (see components/station)
+  singlePage: boolean;
 };
 
 // A "kind" of course — e.g. "Robotique" — collapsed across every age group

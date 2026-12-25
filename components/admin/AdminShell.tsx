@@ -23,8 +23,8 @@ export default function AdminShell({
     setOpen(false);
   }, [pathname]);
 
-  // The course editor fills the whole window with its own top bar
-  if (/^\/admin\/courses\/[^/]+$/.test(pathname)) return <>{children}</>;
+  // The course and station page editors fill the whole window with their own top bar
+  if (/^\/admin\/courses\/(station\/)?[^/]+$/.test(pathname)) return <>{children}</>;
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 text-ink">

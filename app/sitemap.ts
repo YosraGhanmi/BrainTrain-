@@ -20,7 +20,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/events', priority: 0.7 },
     ...content.ageGroups.map((g) => ({ path: `/courses/${g.slug}`, priority: 0.6 })),
     ...kindSlugs.map((slug) => ({ path: `/course/kind/${slug}`, priority: 0.6 })),
-    ...offeredCourses(content).map((c) => ({ path: `/course/${c.slug}`, priority: 0.5 })),
+    // Courses merged into their station page have no page of their own
+    ...offeredCourses(content)
+      .filter((c) => c.summer || !content.ageGroups.some((g) => g.slug === c.ageGroupSlug && g.singlePage))
+      .map((c) => ({ path: `/course/${c.slug}`, priority: 0.5 })),
   ];
 
   return routing.locales.flatMap((locale) =>
