@@ -7,15 +7,19 @@ import { Loader2, Trash2 } from 'lucide-react';
 export default function DeleteIconButton({
   action,
   className = '',
+  confirmMessage,
 }: {
   action: (formData: FormData) => void;
   className?: string;
+  confirmMessage?: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <form ref={formRef} action={action} className={className}>
-      <DeleteButton onRequestSubmit={() => formRef.current?.requestSubmit()} />
+      <DeleteButton onRequestSubmit={() => {
+        if (!confirmMessage || window.confirm(confirmMessage)) formRef.current?.requestSubmit();
+      }} />
     </form>
   );
 }

@@ -122,6 +122,20 @@
   line-height: 1.6;
   color: var(--ink);
 }
+.lead button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--blue);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lead button:hover {
+  color: var(--navy);
+}
 /* The key facts: big centred numbers, split by thin lines */
 .stats {
   display: grid;
@@ -389,6 +403,33 @@
   font-size: 12px;
   color: var(--muted);
 }
+/* Station 3 */
+.engineer .videoStage {
+  background: #f1f3f8;
+}
+.engineer .trial,
+.engineer .ctaBand .trial {
+  box-shadow: none;
+}
+.engineer .enroll:hover,
+.engineer .payCard:hover {
+  transform: none;
+}
+.engineer .payCard:hover {
+  box-shadow:
+    0 2px 4px rgba(11, 26, 58, 0.05),
+    0 18px 40px -14px rgba(11, 26, 58, 0.2);
+}
+.engineer .ctaBand {
+  background: var(--navy);
+}
+.engineer .ctaArt::before {
+  display: none;
+}
+.engineer .ctaEyebrow::before {
+  box-shadow: none;
+}
+
 /* ---------- Courses ---------- */
 .courses {
   scroll-margin-top: 80px;
@@ -414,6 +455,10 @@
 /* The courses as folder tabs on top of the panel: each tab in its course's
    tint, the selected one white like the panel and joined to it, with
    curved feet where it meets the panel's edge */
+.courseLayout {
+  container: courses / inline-size;
+}
+
 .tabsWrap {
   position: relative;
   z-index: 1;
@@ -426,23 +471,22 @@
   align-items: stretch;
   gap: 8px;
   margin: 0 0 -1px;
-  padding: 0 40px;
+  padding: 0 22px;
 }
 .tab {
   appearance: none;
   font: inherit;
   position: relative;
-  /* shrinks when the row is full: a long name wraps rather than the tabs
-     running past the panel */
   flex: 0 1 auto;
+  min-width: 0;
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   align-content: center;
   justify-content: start;
   column-gap: 10px;
   margin-top: 6px;
-  padding: 12px 20px 13px 14px;
+  padding: 12px 12px 13px;
   border: 0;
   border-radius: 22px 22px 0 0;
   background: var(--ct);
@@ -459,21 +503,21 @@
 /* The focus ring traces the tab's top and sides only, so it meets the panel
    without a line across the bottom */
 .tab:focus-visible,
-.tab[aria-selected='true']:focus-visible {
+.tab:is([aria-selected='true'], [aria-current='page']):focus-visible {
   outline: none;
   box-shadow:
     inset 0 3px 0 var(--cc),
     inset 2px 0 0 var(--cc),
     inset -2px 0 0 var(--cc);
 }
-.tab[aria-selected='true'] {
+.tab:is([aria-selected='true'], [aria-current='page']) {
   margin-top: 0;
   background: #fff;
   box-shadow: inset 0 3px 0 var(--cc);
 }
 /* The feet: the panel's white curving up into the selected tab */
-.tab[aria-selected='true']::before,
-.tab[aria-selected='true']::after {
+.tab:is([aria-selected='true'], [aria-current='page'])::before,
+.tab:is([aria-selected='true'], [aria-current='page'])::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -481,11 +525,11 @@
   height: 22px;
   pointer-events: none;
 }
-.tab[aria-selected='true']::before {
+.tab:is([aria-selected='true'], [aria-current='page'])::before {
   left: -22px;
   background: radial-gradient(circle at 0 0, transparent 21.5px, #fff 22px);
 }
-.tab[aria-selected='true']::after {
+.tab:is([aria-selected='true'], [aria-current='page'])::after {
   right: -22px;
   background: radial-gradient(circle at 100% 0, transparent 21.5px, #fff 22px);
 }
@@ -512,11 +556,12 @@
   height: 100%;
 }
 .tab:hover .tabArt,
-.tab[aria-selected='true'] .tabArt {
+.tab:is([aria-selected='true'], [aria-current='page']) .tabArt {
   transform: scale(1.06);
 }
 .tab > :not(.tabArt) {
   grid-column: 2;
+  min-width: 0;
 }
 .tabName {
   align-self: end;
@@ -526,6 +571,7 @@
   font-weight: 700;
   color: var(--navy);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .tabMeta {
   align-self: start;
@@ -533,10 +579,10 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   transition: color 0.25s ease;
 }
-.tab[aria-selected='true'] .tabMeta {
+.tab:is([aria-selected='true'], [aria-current='page']) .tabMeta {
   color: var(--cc);
   font-weight: 600;
 }
@@ -580,6 +626,7 @@
   align-items: start;
   gap: 0 56px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .panelDetails > :first-child {
   margin-top: 0;
@@ -591,6 +638,7 @@
   line-height: 1.08;
   letter-spacing: -0.02em;
   color: var(--navy);
+  overflow-wrap: anywhere;
 }
 .tagline em {
   font-style: normal;
@@ -640,6 +688,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.skills li > span:last-child {
+  flex: 1;
 }
 .skills li {
   display: flex;
@@ -1113,6 +1164,28 @@
   }
 }
 
+/* With multiple rows, each tab needs its own rounded bottom edge. */
+@container courses (width > 896px) {
+  .tabs:has(.tab:nth-child(5)) {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .engineer .tabs:has(.tab:nth-child(5)) {
+    /* Leave more room for Entrepreneurship in the final column. */
+    grid-template-columns: 0.85fr 1fr 0.95fr 1fr 1.2fr;
+  }
+  .tabs:has(.tab:nth-child(6)) {
+    margin-bottom: 16px;
+  }
+  .tabs:has(.tab:nth-child(6)) .tab {
+    margin-top: 0;
+    border-radius: 22px;
+  }
+  .tabs:has(.tab:nth-child(6)) .tab::before,
+  .tabs:has(.tab:nth-child(6)) .tab::after {
+    display: none;
+  }
+}
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1120px) {
   .heroGrid {
@@ -1123,6 +1196,8 @@
     width: 304px;
     height: 510px;
   }
+}
+@container courses (max-width: 1056px) {
   .panel {
     gap: 0 32px;
     padding: 48px;
@@ -1130,6 +1205,8 @@
   .facts > div {
     padding: 0 14px;
   }
+}
+@container courses (max-width: 896px) {
   /* Five courses no longer fit side by side: the tabs scroll sideways */
   .tabs {
     overflow-x: auto;
@@ -1147,6 +1224,9 @@
   }
   .tab {
     flex: none;
+    max-width: min(100%, 290px);
+    grid-template-columns: auto minmax(0, auto);
+    padding: 12px 20px 13px 14px;
     scroll-snap-align: start;
   }
   .tabsNudge {
@@ -1188,6 +1268,23 @@
     right: -24px;
   }
 }
+/* Keep the row readable in the narrower preview beside the settings sidebar. */
+@container courses (896px < width <= 1056px) {
+  .tab {
+    padding-inline: 8px;
+    column-gap: 6px;
+  }
+  .tabArt {
+    width: 32px;
+    height: 32px;
+  }
+  .tabName {
+    font-size: 15px;
+  }
+  .tabMeta {
+    font-size: 12px;
+  }
+}
 @media (max-width: 960px) {
   .ctaBand {
     padding: 72px 44px 36px;
@@ -1214,6 +1311,12 @@
     width: 320px;
     height: 530px;
   }
+  .payGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+@container courses (max-width: 896px) {
   .panel {
     /* minmax(0, ...): a long word or label wraps instead of widening the panel */
     grid-template-columns: minmax(0, 1fr);
@@ -1224,10 +1327,6 @@
   }
   .panelDetails > :first-child {
     margin-top: 28px;
-  }
-  .payGrid {
-    grid-template-columns: 1fr;
-    gap: 16px;
   }
 }
 @media (max-width: 640px) {
@@ -1303,6 +1402,8 @@
   .coursesHead p {
     font-size: 17px;
   }
+}
+@container courses (max-width: 600px) {
   .tabs {
     margin: 0 -20px -1px;
     padding: 6px 20px 0 60px;
@@ -1314,10 +1415,7 @@
   .tabsNext {
     right: -12px;
   }
-  .tab {
-    padding: 12px 20px 13px 14px;
-  }
-  .tab[aria-selected='true'] {
+  .tab:is([aria-selected='true'], [aria-current='page']) {
     padding-top: 16px;
     padding-bottom: 15px;
   }
@@ -1397,6 +1495,8 @@
   .enroll svg {
     flex: none;
   }
+}
+@media (max-width: 640px) {
   .payCard {
     padding: 28px 24px;
   }

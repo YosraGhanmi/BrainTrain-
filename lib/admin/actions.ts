@@ -28,12 +28,9 @@ import {
   PROGRAM_KEYS,
   PALMARES_HERO_PHOTO_SLOTS,
   COURSES_STORY_TEXT_KEYS,
-  STATION_PAGE_TEXT_KEYS,
   EMPTY_AGE_GROUP_PAGE,
   type CoursesStoryContent,
   type CoursesStoryTextKey,
-  type StationPageContent,
-  type StationPageTextKey,
   type TimelineEntry,
   type LocalizedString,
   type PalmaresCompetition,
@@ -604,34 +601,16 @@ export async function updateCoursesStory(formData: FormData): Promise<void> {
   redirect('/admin/courses-story?saved=1');
 }
 
-// The texts every one-page age group shares (Age groups > Shared page texts)
-// The texts every one-page age group shares, from fields named
-// <key>En / <key>Fr and payPlan<i>Title / payPlan<i>Text
-function readStationTexts(formData: FormData, current: StationPageContent): StationPageContent {
-  const field = (name: string) => String(formData.get(name) ?? '').trim().slice(0, 600);
-  const localized = (name: string) => ({ en: field(`${name}En`), fr: field(`${name}Fr`) });
-  return {
-    ...(Object.fromEntries(STATION_PAGE_TEXT_KEYS.map((key) => [key, localized(key)])) as Pick<
-      StationPageContent,
-      StationPageTextKey
-    >),
-    payPlans: current.payPlans.map((_, i) => ({
-      title: localized(`payPlan${i}Title`),
-      text: localized(`payPlan${i}Text`),
-    })),
-  };
-}
-
-// The station page editor (/admin/courses/station/<age group>): the age
-// group's own texts, colour and coach video, and the texts every one-page
-// age group shares, saved together
-export async function saveStationEditor(formData: FormData): Promise<void> {
+export async function saveStationEditor(formData: FormData, inPlace = false): Promise<string | void> {
   await requireAdminOnly();
   const slug = String(formData.get('ageGroupSlug') ?? '').trim();
   const back = `/admin/courses/station/${encodeURIComponent(slug)}`;
   const content = await readContent();
   const idx = content.ageGroups.findIndex((g) => g.slug === slug);
-  if (idx < 0) redirect('/admin/courses');
+  if (idx < 0 || !content.ageGroups[idx].singlePage) {
+    if (inPlace) return 'This station is no longer available.';
+    redirect('/admin/courses');
+  }
   const group = content.ageGroups[idx];
 
   const video = resolveCourseVideoFields({
@@ -640,29 +619,27 @@ export async function saveStationEditor(formData: FormData): Promise<void> {
     videoPortrait: '',
     videoUrl: '',
   });
-  if (!video.ok) redirect(`${back}?error=1`);
+  if (!video.ok) {
+    if (inPlace) return 'Check the coach video and try again.';
+    redirect(`${back}?error=1`);
+  }
   const { videoFile, videoPoster } = video.value;
   // A video the page didn't have before must really be on disk: a form left
   // open in another tab could still carry a video replaced (and deleted) since
   const missing = (url: string | undefined, old: string | undefined) => Boolean(url && url !== old && !uploadExists(url));
-  if (missing(videoFile, group.page.videoFile) || missing(videoPoster, group.page.videoPoster)) redirect(`${back}?error=1`);
+  if (missing(videoFile, group.page.videoFile) || missing(videoPoster, group.page.videoPoster)) {
+    if (inPlace) return 'The coach video could not be found. Upload it again.';
+    redirect(`${back}?error=1`);
+  }
 
-  const rawColor = String(formData.get('color') ?? '').trim();
   const previousPage = group.page;
-  const page = {
-    heading: localizedField(formData, 'pageHeading'),
-    intro: localizedField(formData, 'pageIntro'),
-    videoTitle: localizedField(formData, 'pageVideoTitle'),
-    videoSubtitle: localizedField(formData, 'pageVideoSubtitle'),
-    videoFile,
-    videoPoster,
-  };
-  content.ageGroups[idx] = { ...group, color: /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor : group.color, page };
-  content.stationPage = readStationTexts(formData, content.stationPage);
+  const page = { ...previousPage, videoFile, videoPoster };
+  content.ageGroups[idx] = { ...group, page };
 
   await writeContent(content);
   deleteReplacedVideo(previousPage, page, content);
   revalidatePublicContent();
+  if (inPlace) return revalidatePath('/admin/courses');
   redirect(`${back}?saved=1`);
 }
 
@@ -883,9 +860,7 @@ export async function reorderTimeline(order: number[]): Promise<void> {
 // Courses
 // ---------------------------------------------------------------------------
 
-// A course video, already compressed by the admin's browser, and its poster.
-// Returns the two URLs for the course form's hidden fields; the course itself
-// changes only when the form is saved.
+// A coach video and poster, prepared by the browser before saving the station.
 export async function uploadCourseVideo(
   formData: FormData,
 ): Promise<{ ok: true; videoFile: string; videoPoster: string } | { ok: false; error: string }> {
@@ -918,7 +893,7 @@ function deleteReplacedVideo(before: VideoFiles | undefined, after: VideoFiles, 
   for (const url of unusedVideoFiles(before, after, videoUsers(content))) deleteUpload(url);
 }
 
-export async function upsertCourse(formData: FormData): Promise<void> {
+export async function upsertCourse(formData: FormData, inPlace = false): Promise<string | void> {
   await requireAdminOnly();
   const existingSlug = String(formData.get('existingSlug') ?? '').trim();
   const title = localizedField(formData, 'title');
@@ -929,13 +904,6 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   const ageGroupSlug = String(formData.get('ageGroupSlug') ?? '').trim();
   const color = String(formData.get('color') ?? '#3d7fff').trim();
   const icon = String(formData.get('icon') ?? 'Bot').trim();
-  // Uploaded video or YouTube link, never both (an uploaded video wins)
-  const video = resolveCourseVideoFields({
-    videoFile: String(formData.get('videoFile') ?? ''),
-    videoPoster: String(formData.get('videoPoster') ?? ''),
-    videoPortrait: String(formData.get('videoPortrait') ?? ''),
-    videoUrl: String(formData.get('videoUrl') ?? ''),
-  });
   const imageFile = formData.get('image') as File | null;
   // Empty = use the standard session length from the Pricing page
   const sessionHoursValue = Number(formData.get('sessionHours'));
@@ -971,54 +939,48 @@ export async function upsertCourse(formData: FormData): Promise<void> {
 
   // Back to the course editor, the new course's own once it exists
   const editorPath = (slug: string) => `/admin/courses/${encodeURIComponent(slug || 'new')}`;
-  if (!title.en || !ageGroupSlug || !video.ok) redirect(`${editorPath(existingSlug)}?error=1`);
-  const videoFields = video.value;
+  if (!title.en || !ageGroupSlug) {
+    if (inPlace) return 'Check the title and age group before saving.';
+    redirect(`${editorPath(existingSlug)}?error=1`);
+  }
 
   const content = (await readContent());
   const otherSlugs = content.courses.filter((c) => c.slug !== existingSlug).map((c) => c.slug);
 
-  // A video the course didn't have before must really be on disk: a form left
-  // open in another tab could still carry a video that was replaced (and
-  // deleted) since
-  const stored = existingSlug ? content.courses.find((c) => c.slug === existingSlug) : undefined;
-  const missing = (url: string | undefined, old: string | undefined) => Boolean(url && url !== old && !uploadExists(url));
-  if (missing(videoFields.videoFile, stored?.videoFile) || missing(videoFields.videoPoster, stored?.videoPoster)) {
-    redirect(`${editorPath(existingSlug)}?error=1`);
+  // A course edit only changes the submitted fields. Existing media stays on the stored course.
+  const idx = content.courses.findIndex((c) => c.slug === existingSlug);
+  if (existingSlug && idx < 0) {
+    if (inPlace) return 'This course is no longer available.';
+    redirect('/admin/courses');
   }
 
   let slug: string;
   let wasSummer = false;
-  let previousVideo: { videoFile?: string; videoPoster?: string } | undefined;
   if (existingSlug) {
     slug = existingSlug;
-    const idx = content.courses.findIndex((c) => c.slug === existingSlug);
-    if (idx >= 0) {
-      wasSummer = Boolean(content.courses[idx].summer);
-      previousVideo = { videoFile: content.courses[idx].videoFile, videoPoster: content.courses[idx].videoPoster };
-      const image = imageFile && imageFile.size > 0 ? await saveUploadedImage(imageFile, 'courses') : content.courses[idx].image;
-      content.courses[idx] = {
-        ...content.courses[idx],
-        title,
-        description,
-        category,
-        summary,
-        sessions,
-        sessionHours,
-        tagline,
-        highlights,
-        outcome,
-        skills,
-        tools,
-        seoTitle,
-        seoDescription,
-        ageGroupSlug,
-        color,
-        icon,
-        ...videoFields,
-        image,
-        summer: summer || undefined,
-      };
-    }
+    wasSummer = Boolean(content.courses[idx].summer);
+    const image = imageFile && imageFile.size > 0 ? await saveUploadedImage(imageFile, 'courses') : content.courses[idx].image;
+    content.courses[idx] = {
+      ...content.courses[idx],
+      title,
+      description,
+      category,
+      summary,
+      sessions,
+      sessionHours,
+      tagline,
+      highlights,
+      outcome,
+      skills,
+      tools,
+      seoTitle,
+      seoDescription,
+      ageGroupSlug,
+      color,
+      icon,
+      image,
+      summer: summer || undefined,
+    };
   } else {
     slug = uniqueSlug(slugify(`${title.en}-${ageGroupSlug}`), otherSlugs);
     const image = imageFile && imageFile.size > 0 ? await saveUploadedImage(imageFile, 'courses') : undefined;
@@ -1044,14 +1006,12 @@ export async function upsertCourse(formData: FormData): Promise<void> {
       ageGroupSlug,
       color,
       icon,
-      ...videoFields,
       image,
       summer: summer || undefined,
     });
   }
 
   await writeContent(content);
-  deleteReplacedVideo(previousVideo, videoFields, content);
 
   // Moving a course in or out of the summer school moves its groups too
   if (existingSlug && wasSummer !== summer) {
@@ -1077,6 +1037,7 @@ export async function upsertCourse(formData: FormData): Promise<void> {
   }
 
   revalidatePublicContent();
+  if (inPlace) return revalidatePath('/admin/courses');
   redirect(`${editorPath(slug)}?saved=1`);
 }
 

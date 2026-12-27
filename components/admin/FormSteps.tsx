@@ -12,6 +12,21 @@ export type FormStep = {
   content: ReactNode;
 };
 
+export function stepIsValid(step: HTMLElement | null) {
+  const fields = step?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+    'input, select, textarea',
+  );
+  for (const field of fields ?? []) {
+    if (!field.checkValidity()) {
+      const section = field.closest('details');
+      if (section) section.open = true;
+      field.reportValidity();
+      return false;
+    }
+  }
+  return true;
+}
+
 // One <form> split into steps. Every step stays mounted (only hidden), so all
 // fields submit together at the end; each step's required fields are checked
 // before moving on, since the browser can't point at a field in a hidden step.
@@ -29,23 +44,10 @@ export default function FormSteps({
   const stepRefs = useRef<Array<HTMLDivElement | null>>([]);
   const isLast = current === steps.length - 1;
 
-  const stepIsValid = (index: number) => {
-    const fields = stepRefs.current[index]?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-      'input, select, textarea',
-    );
-    for (const field of fields ?? []) {
-      if (!field.checkValidity()) {
-        field.reportValidity();
-        return false;
-      }
-    }
-    return true;
-  };
-
   const goTo = (index: number) => {
     // Forward jumps must pass through each step's checks
     for (let i = current; i < index; i++) {
-      if (!stepIsValid(i)) {
+      if (!stepIsValid(stepRefs.current[i])) {
         setCurrent(i);
         return;
       }

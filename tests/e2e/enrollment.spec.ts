@@ -71,7 +71,7 @@ test.describe('Enrollment and payments', () => {
     await expect(admin.getByText('Saved.')).toBeVisible();
 
     await admin.goto('/admin/pricing');
-    const prices = admin.locator('form', { has: admin.getByRole('heading', { name: '10-13 years' }) });
+    const prices = admin.locator('form', { has: admin.getByRole('heading', { name: '10-14 years' }) });
     await prices.locator('input[name="amount_MONTHLY"]').fill('150');
     await prices.locator('input[name="amount_QUARTERLY"]').fill('400');
     await prices.locator('input[name="amount_YEARLY"]').fill('1200');
@@ -81,7 +81,7 @@ test.describe('Enrollment and payments', () => {
     await admin.goto('/admin/sessions');
     await admin.getByRole('button', { name: /add session/i }).click();
     await admin.getByRole('button', { name: 'Course', exact: true }).click();
-    await admin.getByRole('button', { name: /10-13 years/ }).click();
+    await admin.getByRole('button', { name: /10-14 years/ }).click();
     await admin.getByRole('option', { name: 'Robotics' }).click();
     await admin.locator('select[name="timeSlotId"]').selectOption({ label: `${slotLabel} · Thursday 17:${minute}–18:${minute}` });
     await admin.locator('input[name="location"]').fill('Room E2E');

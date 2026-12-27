@@ -21,6 +21,23 @@ export function courseKey(slug: string, ageGroupSlug: string): string {
   return slug.endsWith(suffix) && slug.length > suffix.length ? slug.slice(0, -suffix.length) : slug;
 }
 
+const engineerOrder = ['robotique', 'programmation', 'electronique', 'impression-design-3d', 'entrepreneuriat'];
+
+// Keep the public page, structured data and admin previews in the same order.
+// New courses follow the named ones in their original order.
+export function stationCourses<T extends { slug: string; ageGroupSlug: string; summer?: boolean }>(
+  courses: T[],
+  slug: string,
+): T[] {
+  const group = courses.filter((course) => course.ageGroupSlug === slug && !course.summer);
+  if (slug !== '10-13') return group;
+  const rank = (course: T) => {
+    const index = engineerOrder.indexOf(courseKey(course.slug, slug));
+    return index < 0 ? engineerOrder.length : index;
+  };
+  return group.sort((a, b) => rank(a) - rank(b));
+}
+
 // Where a course's own page is: in its station page's tabs when its age
 // group is shown as one page (summer courses keep their own page)
 export function coursePath(

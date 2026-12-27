@@ -49,6 +49,8 @@
     "pickAria": "Age groups"
   },
   "station": {
+    "readMore": "Read more",
+    "readLess": "Read less",
     "allAgeGroups": "All age groups",
     "keyFacts": "Key programme facts",
     "perSession": "per session",

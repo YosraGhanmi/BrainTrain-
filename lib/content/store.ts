@@ -9,7 +9,7 @@ import { DEFAULT_HOLIDAY_CAMP, normalizeHolidayCamp } from './holiday-camp';
 import type { SiteContent, HeroVideo, HeroText, ProgramCard, MethodContent, AboutContent, ContactContent, FaqContent, ProgramKey, LocalizedString, StatEntry, TimelineEntry, CourseEntry, AgeGroupEntry, NewsPost, CalendarEvent, ClassFormat, SummerSchoolSettings, PalmaresContent, EventsContent, CoursesStoryContent, CoursesStoryTextKey, StationPageContent, StationPageTextKey } from './types';
 
 // See migrate() below
-const CONTENT_REVISION = 2;
+const CONTENT_REVISION = 3;
 // Age group page headings and intros (English) used before revision 2
 const EARLIER_PAGE_TEXTS = [
   'First steps into technology, *one discovery at a time*',
@@ -1528,7 +1528,7 @@ const DEFAULT_CONTENT: SiteContent = {
     },
     {
       slug: '10-13',
-      label: { en: '10-13 years', fr: '10-13 ans' },
+      label: { en: '10-14 years', fr: '10-14 ans' },
       description: {
         en: 'Deeper dives into electronics, 3D design and programming to build real, working projects.',
         fr: "Approfondissement de l'électronique, du design 3D et de la programmation pour construire de vrais projets fonctionnels.",
@@ -1536,13 +1536,19 @@ const DEFAULT_CONTENT: SiteContent = {
       icon: 'Cpu',
       image: '/age/10-13.png',
       minAge: 10,
-      maxAge: 13,
+      maxAge: 14,
       stage: { en: 'Station 3 · Engineer', fr: 'Station 3 · Engineer' },
       color: '#e2701c',
       singlePage: true,
       page: {
-        heading: { en: "Build real projects that actually *work*", fr: "Construire de vrais projets qui *fonctionnent*" },
-        intro: { en: "Robotics, coding, electronics, 3D design and entrepreneurship: five hands-on programmes on one page.", fr: "Robotique, programmation, électronique, design 3D et entrepreneuriat : cinq programmes pratiques sur une seule page." },
+        heading: {
+          en: 'Your child is ready for *real engineering*',
+          fr: 'Votre enfant est prêt à devenir *un véritable ingénieur*',
+        },
+        intro: {
+          en: 'Over three years and three levels, your child steps into a full engineering adventure. They learn to code by bringing robots to life, with equipment chosen to make programming fun. They move from beginner to industrial tools in 3D design, explore artificial intelligence and wire their own electronic projects. Along the way, they grow the confidence to work in a team, share their ideas and solve problems on their own.',
+          fr: 'En trois ans et trois niveaux, votre enfant se lance dans une grande aventure d’ingénierie. Il apprend à coder en donnant vie à des robots, avec du matériel choisi pour rendre la programmation ludique. En conception 3D, il passe des outils pour débutants aux outils industriels, explore l’intelligence artificielle et câble ses propres projets électroniques. Au fil du parcours, il prend confiance pour travailler en équipe, partager ses idées et résoudre des problèmes en autonomie.',
+        },
         videoTitle: { en: 'Amal Bouaziz · Coach', fr: 'Amal Bouaziz · Coach' },
         videoSubtitle: { en: 'Robotics programme walkthrough', fr: 'Présentation du programme de robotique' },
       },
@@ -1646,6 +1652,29 @@ function migrate(raw: Partial<SiteContent>): Partial<SiteContent> {
     }
   }
 
+  if (revision < 3) {
+    const engineer = DEFAULT_CONTENT.ageGroups.find((g) => g.slug === '10-13')!;
+    const previous = {
+      heading: 'Build real projects that actually *work*',
+      intro: 'Robotics, coding, electronics, 3D design and entrepreneurship: five hands-on programmes on one page.',
+    };
+    next.ageGroups = (next.ageGroups ?? raw.ageGroups)?.map((group) => {
+      if (group.slug !== engineer.slug) return group;
+      const page = { ...group.page };
+      for (const key of ['heading', 'intro'] as const) {
+        const saved = toLocalized(page[key], engineer.page[key]);
+        if (saved.en === previous[key]) page[key] = engineer.page[key];
+      }
+      const oldRange = group.minAge === 10 && group.maxAge === 13;
+      return {
+        ...group,
+        page,
+        label: toLocalized(group.label, engineer.label).en === '10-13 years' ? engineer.label : group.label,
+        maxAge: oldRange ? engineer.maxAge : group.maxAge,
+      };
+    });
+  }
+
   next.contentRevision = CONTENT_REVISION;
   return next;
 }
@@ -1687,6 +1716,7 @@ function normalize(saved: Partial<SiteContent>): SiteContent {
 
   const courses: CourseEntry[] = (raw.courses ?? DEFAULT_CONTENT.courses).map((c: any) => ({
     ...c,
+    color: String(c.color).toLowerCase() === '#ca3035' ? VIOLET : c.color,
     title: toLocalized(c.title, { en: '', fr: '' }),
     description: toLocalized(c.description, { en: '', fr: '' }),
     // Courses saved before these existed start from the default wording; once
@@ -1739,7 +1769,9 @@ function normalize(saved: Partial<SiteContent>): SiteContent {
       minAge: typeof g.minAge === 'number' ? g.minAge : (parsed?.minAge ?? null),
       maxAge: typeof g.maxAge === 'number' ? g.maxAge : (parsed?.maxAge ?? null),
       stage: toLocalized(g.stage, { en: '', fr: '' }),
-      color: typeof g.color === 'string' && HEX_COLOR.test(g.color) ? g.color : (fallback?.color ?? '#3d7fff'),
+      color: typeof g.color === 'string' && HEX_COLOR.test(g.color) && g.color.toLowerCase() !== '#ca3035'
+        ? g.color
+        : fallback?.color ?? '#3d7fff',
       singlePage: typeof g.singlePage === 'boolean' ? g.singlePage : (fallback?.singlePage ?? false),
       page: {
         heading: pageText('heading'),

@@ -33,17 +33,18 @@ import { getDbPreinscriptionSetting } from '@/lib/db/preinscriptions';
 import { getAgeGroup, getCoursesForAgeGroup } from '@/lib/coursesData';
 import StationPage from '@/components/station/StationPage';
 import { readContent } from '@/lib/content/store';
-import { offeredCourses } from '@/lib/content/summer';
 import type { AgeGroupEntry, CourseEntry, SiteContent } from '@/lib/content/types';
 import type { AppLocale } from '@/i18n/routing';
-import { absoluteUrl, localeAlternates } from '@/lib/seo';
+import { jsonLdScript } from '@/lib/json-ld';
+import { ageSpan, stationCourses } from '@/lib/content/station';
+import { absoluteUrl, localeAlternates, SITE_NAME, SITE_URL } from '@/lib/seo';
 
 // An age group shown as one page (Station 3 · Engineer): its school-year
 // courses, summer ones left out, as they keep their own pages
 function stationOf(content: SiteContent, slug: string): { group: AgeGroupEntry; courses: CourseEntry[] } | null {
   const group = content.ageGroups.find((g) => g.slug === slug);
   if (!group?.singlePage) return null;
-  return { group, courses: offeredCourses(content).filter((c) => c.ageGroupSlug === slug && !c.summer) };
+  return { group, courses: stationCourses(content.courses, slug) };
 }
 
 export const revalidate = 300;
@@ -61,10 +62,19 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
 
   const station = stationOf(await readContent(), params.slug);
   const stationIntro = station ? station.group.page.intro[params.locale] || station.group.page.intro.en : '';
-  const title = station && group.stage
-    ? `${group.stage} (${group.label.replace(/(\d)\s*-\s*(\d)/, '$1–$2')}) | Braintrain Academy`
-    : params.locale === 'fr' ? `Cours ${group.label} | Braintrain Academy` : `${group.label} Courses | Braintrain Academy`;
-  const description = stationIntro || group.description;
+  const engineer = station?.group.slug === '10-13';
+  const title = engineer
+    ? params.locale === 'fr'
+      ? 'Robotique, programmation et design 3D de 10 à 14 ans | Braintrain Sousse'
+      : 'Robotics, Coding & 3D Design for Ages 10–14 | Braintrain Sousse'
+    : station && group.stage
+      ? `${group.stage} (${group.label.replace(/(\d)\s*-\s*(\d)/, '$1–$2')}) | Braintrain Academy`
+      : params.locale === 'fr' ? `Cours ${group.label} | Braintrain Academy` : `${group.label} Courses | Braintrain Academy`;
+  const description = engineer
+    ? params.locale === 'fr'
+      ? 'Cours pratiques de robotique, programmation, électronique, design 3D et entrepreneuriat pour les 10–14 ans à Sousse. Réservez un essai gratuit.'
+      : 'Hands-on robotics, programming, electronics, 3D design and entrepreneurship courses for ages 10–14 in Sousse. Book a free trial.'
+    : stationIntro || group.description;
   const path = `/courses/${params.slug}`;
   const url = absoluteUrl(params.locale, path);
 
@@ -72,8 +82,37 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
     title,
     description,
     alternates: { canonical: url, languages: localeAlternates(path) },
-    openGraph: { title, description: group.description, url, type: 'website' },
+    openGraph: { title, description: engineer ? description : group.description, url, type: 'website' },
   };
+}
+
+function CourseListSchema({ group, courses, locale }: { group: AgeGroupEntry; courses: CourseEntry[]; locale: AppLocale }) {
+  const ages = ageSpan(group.minAge, group.maxAge, group.label[locale]);
+  const suffix = locale === 'fr' ? `${ages} ans` : `ages ${ages}`;
+  const url = absoluteUrl(locale, `/courses/${group.slug}`);
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${locale === 'fr' ? 'Cours de la Station 3' : 'Station 3 courses'} (${suffix})`,
+    itemListElement: courses.map((course, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      item: {
+        '@type': 'Course',
+        name: `${course.title[locale] || course.title.en} (${suffix})`,
+        description: course.description[locale] || course.description.en,
+        provider: { '@type': 'Organization', name: SITE_NAME, sameAs: SITE_URL },
+        url,
+      },
+    })),
+  };
+  return (
+    <script
+      id="courses-jsonld"
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: jsonLdScript(data) }}
+    />
+  );
 }
 
 const decorativeIcons: { icon: LucideIcon; top: string; left: string; size: number; rotate: number }[] = [
@@ -112,10 +151,12 @@ export default async function AgeGroupCoursesPage(props: { params: Promise<{ slu
   const content = await readContent();
   const station = stationOf(content, group.slug);
   if (station) {
+    const engineer = group.slug === '10-13';
     return (
       <div className="flex min-h-screen flex-col text-ink">
         <Navbar />
         <main className="flex-1">
+          {engineer && <CourseListSchema {...station} locale={params.locale} />}
           <StationPage
             group={station.group}
             courses={station.courses}
@@ -124,7 +165,7 @@ export default async function AgeGroupCoursesPage(props: { params: Promise<{ slu
             locale={params.locale}
           />
         </main>
-        <Footer />
+        <Footer straightEdge={engineer} />
       </div>
     );
   }

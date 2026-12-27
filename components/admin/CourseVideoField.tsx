@@ -1,72 +1,46 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uploadCourseVideo } from '@/lib/admin/actions';
 import { compressVideo, UnreadableVideoError, VideoTooLongError } from '@/lib/compress-video';
-import { parseYouTubeUrl } from '@/lib/youtube';
 
-type Attached = { videoFile: string; videoPoster: string; portrait: boolean };
-
-// What the field holds right now, for a live preview of the course page
-export type CourseVideoValue = { attached: Attached | null; link: string };
+type Attached = { videoFile: string; videoPoster: string };
 
 const ERRORS = {
-  tooLong: 'This video is longer than 3 minutes. Course videos should be about 1 minute.',
+  tooLong: 'This video is longer than 3 minutes. Coach videos should be about 1 minute.',
   unreadable: "This browser can't read this video. Open the admin in Chrome or Edge.",
   other: 'Something went wrong preparing this video. Please try again.',
 };
 
-const inputClass =
-  'w-full rounded-xl border border-ink/10 bg-slate-50 px-4 py-2.5 text-sm text-ink outline-none focus:border-ink/30 disabled:cursor-not-allowed disabled:opacity-50';
 const buttonClass =
-  'rounded-full border border-ink/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.15em] text-ink transition hover:bg-ink hover:text-white';
+  'min-h-12 rounded-xl bg-blue-50 px-5 py-3 text-base font-bold text-brand-blue transition hover:bg-blue-100';
 
-// The course's video, in the course form: either a video picked from the
-// computer (compressed here, in the browser, then uploaded) or a YouTube link,
-// never both. The values travel to upsertCourse in the form's own fields, so
-// nothing changes on the site until the admin presses Save.
+// Compress the upload in the browser. The station only changes when saved.
 export default function CourseVideoField({
   videoFile,
   videoPoster,
-  videoPortrait,
-  videoUrl,
-  label = 'Course video',
-  allowLink = true,
-  showPreview = true,
   onBusyChange,
   onChange,
 }: {
   videoFile?: string;
   videoPoster?: string;
-  videoPortrait?: boolean;
-  videoUrl?: string;
-  label?: string;
-  // Offer a YouTube link as the alternative to an uploaded video
-  allowLink?: boolean;
-  // Play the attached video here (off when the page shows it elsewhere)
-  showPreview?: boolean;
-  onBusyChange?: (busy: boolean) => void;
-  onChange?: (value: CourseVideoValue) => void;
+  onBusyChange: (busy: boolean) => void;
+  onChange: (file: string | undefined) => void;
 }) {
-  const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const job = useRef<AbortController | null>(null);
   const [attached, setAttached] = useState<Attached | null>(
-    videoFile ? { videoFile, videoPoster: videoPoster ?? '', portrait: Boolean(videoPortrait) } : null,
+    videoFile ? { videoFile, videoPoster: videoPoster ?? '' } : null,
   );
-  const [link, setLink] = useState(videoUrl ?? '');
   const [phase, setPhase] = useState<'idle' | 'preparing' | 'uploading'>('idle');
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const busy = phase !== 'idle';
-  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
-  useEffect(() => onChange?.({ attached, link }), [attached, link, onChange]);
+  useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
+  useEffect(() => onChange(attached?.videoFile), [attached, onChange]);
   // Leaving the form mid-way stops the work
   useEffect(() => () => job.current?.abort(), []);
-
-  const hasLink = link.trim() !== '';
-  const badLink = hasLink && !parseYouTubeUrl(link);
 
   async function prepare(file: File) {
     const controller = new AbortController();
@@ -84,7 +58,7 @@ export default function CourseVideoField({
       const uploaded = await uploadCourseVideo(body);
       if (controller.signal.aborted) return;
       if (uploaded.ok) {
-        setAttached({ videoFile: uploaded.videoFile, videoPoster: uploaded.videoPoster, portrait: result.portrait });
+        setAttached({ videoFile: uploaded.videoFile, videoPoster: uploaded.videoPoster });
       } else {
         setError(uploaded.error);
       }
@@ -110,23 +84,20 @@ export default function CourseVideoField({
     <div className="space-y-4">
       <input type="hidden" name="videoFile" value={attached?.videoFile ?? ''} />
       <input type="hidden" name="videoPoster" value={attached?.videoPoster ?? ''} />
-      <input type="hidden" name="videoPortrait" value={attached?.portrait ? 'true' : ''} />
 
       <div className="space-y-2">
-        <label htmlFor={`${id}-file`} className="block text-xs font-semibold uppercase tracking-[0.2em] text-stone">
-          {label}
-        </label>
         <input
           ref={fileInput}
-          id={`${id}-file`}
           type="file"
+          aria-label="Coach video"
           accept="video/*"
-          disabled={hasLink || busy}
+          disabled={busy}
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void prepare(file);
           }}
-          className={attached || busy ? 'sr-only' : 'block text-sm text-ink disabled:cursor-not-allowed disabled:opacity-50'}
+          tabIndex={-1}
+          className="sr-only"
         />
 
         {busy ? (
@@ -146,30 +117,26 @@ export default function CourseVideoField({
           </div>
         ) : attached ? (
           <div className="space-y-3">
-            {showPreview ? (
             <video
               src={attached.videoFile}
               poster={attached.videoPoster || undefined}
               controls
               preload="metadata"
-              className={`rounded-xl bg-black ${attached.portrait ? 'max-h-80' : 'w-full max-w-md'}`}
+              className="max-h-80 max-w-full rounded-xl bg-black"
             />
-            ) : (
-              <p className="text-sm text-ink">Video ready.</p>
-            )}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => fileInput.current?.click()} className={buttonClass}>
                 Replace
               </button>
-              <button type="button" onClick={() => setAttached(null)} className={buttonClass}>
+              <button type="button" onClick={() => setAttached(null)} className="min-h-12 rounded-xl bg-red-50 px-5 py-3 font-bold text-red-700 hover:bg-red-100">
                 Remove
               </button>
             </div>
           </div>
-        ) : hasLink ? (
-          <p className="text-xs text-stone">Clear the YouTube link to upload a video instead.</p>
         ) : (
-          <p className="text-xs text-stone">Any video from a phone or camera. It is prepared automatically.</p>
+          <button type="button" className={buttonClass} onClick={() => fileInput.current?.click()}>
+            Choose a video
+          </button>
         )}
 
         {error ? (
@@ -179,24 +146,6 @@ export default function CourseVideoField({
         ) : null}
       </div>
 
-      {allowLink ? (
-      <div className="space-y-2">
-        <label htmlFor={`${id}-link`} className="block text-xs font-semibold uppercase tracking-[0.2em] text-stone">
-          YouTube link (optional)
-        </label>
-        <input
-          id={`${id}-link`}
-          name="videoUrl"
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          disabled={Boolean(attached) || busy}
-          placeholder="https://www.youtube.com/watch?v=..."
-          className={inputClass}
-        />
-        {attached ? <p className="text-xs text-stone">Remove the uploaded video to use a YouTube link instead.</p> : null}
-        {badLink && !attached ? <p className="text-sm text-red-600">This isn&apos;t a YouTube link</p> : null}
-      </div>
-      ) : null}
     </div>
   );
 }

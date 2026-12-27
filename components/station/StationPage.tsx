@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { WhatsAppIcon } from '@/components/courses/HeroAgeParts';
 import { CourseArt } from '@/components/illustrations/CourseIllustration';
+import HeroLead from './HeroLead';
 import CoachVideo from '@/components/station/CoachVideo';
 import CourseExplorer, { type ExplorerCourse } from '@/components/station/CourseExplorer';
 import CtaSpheres from '@/components/station/CtaSpheres';
@@ -17,12 +18,6 @@ import { courseRegisterHref } from '@/lib/preinscription/course-link';
 import type { AppLocale } from '@/i18n/routing';
 import { stationFont } from './font';
 import styles from './station.module.css';
-
-// "Dream up a robot... *then bring it to life.*": the starred part apart
-function splitTagline(tagline: string): ExplorerCourse['tagline'] {
-  const match = /^(.*?)\*(.+?)\*(.*)$/s.exec(tagline);
-  return match ? { before: match[1], accent: match[2], after: match[3] } : { before: tagline, accent: '', after: '' };
-}
 
 // A heading whose *starred* words show in the age group's colour
 function Accented({ text }: { text: string }) {
@@ -52,6 +47,7 @@ export default async function StationPage({
   const text = (value: LocalizedString) => value[locale] || value.en;
   const { classFormat, contact, coursesStory, stationPage, familyDiscountPercent } = content;
 
+  const engineer = group.slug === '10-13';
   const label = text(group.label);
   const stage = text(group.stage);
   const { station } = splitStage(stage);
@@ -78,7 +74,7 @@ export default async function StationPage({
       slug: c.slug,
       name,
       meta: t('sessionsMeta', { count: c.sessions, hours: sessionHours }),
-      tagline: splitTagline(text(c.tagline)),
+      tagline: text(c.tagline),
       description: text(c.description),
       outcome: text(c.outcome),
       skills: c.skills.map(text).filter(Boolean),
@@ -110,7 +106,7 @@ export default async function StationPage({
   const street = [contact.address.street, contact.address.city].filter(Boolean).join(', ');
 
   return (
-    <div className={`${styles.page} ${stationFont.variable}`} style={{ '--station': group.color } as React.CSSProperties}>
+    <div className={`${styles.page} ${stationFont.variable} ${engineer ? styles.engineer : ''}`} style={{ '--station': group.color } as React.CSSProperties}>
       {/* Hero: the age group, its key facts and the coach's video */}
       <section className={styles.hero}>
         <div className={styles.wrap}>
@@ -123,7 +119,14 @@ export default async function StationPage({
               <h1>
                 <Accented text={text(group.page.heading) || label} />
               </h1>
-              {text(group.page.intro) ? <p className={styles.lead}>{text(group.page.intro)}</p> : null}
+              {text(group.page.intro) ? (
+                <HeroLead
+                  text={text(group.page.intro)}
+                  expandable={engineer}
+                  more={t('readMore')}
+                  less={t('readLess')}
+                />
+              ) : null}
 
               <dl className={styles.stats} aria-label={t('keyFacts')}>
                 <div>
@@ -160,8 +163,8 @@ export default async function StationPage({
                 <CoachVideo
                   src={pageVideo.videoFile}
                   poster={pageVideo.videoPoster ?? ''}
-                  title={text(group.page.videoTitle)}
-                  subtitle={text(group.page.videoSubtitle)}
+                  title={engineer ? '' : text(group.page.videoTitle)}
+                  subtitle={engineer ? '' : text(group.page.videoSubtitle)}
                   playLabel={t('playVideo')}
                 />
               ) : group.image ? (

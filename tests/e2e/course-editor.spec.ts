@@ -17,7 +17,8 @@ async function loginAsAdmin(page: Page) {
 async function openFirstCourse(page: Page) {
   await page.goto('/admin/courses');
   await page.locator('a:has(span.line-clamp-3)').first().click();
-  await page.waitForURL(/\/admin\/courses\/[^/?]+$/, { timeout: 30_000 });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/courses$/);
   const form = page.locator('form:has(input[name=existingSlug])');
   const slug = await form.locator('input[name=existingSlug]').inputValue();
   return { form, slug };
@@ -35,36 +36,73 @@ test.describe('Course editor', () => {
     await loginAsAdmin(page);
   });
 
-  test('a course opens as its own page and older pop-up links lead to it', async ({ page }) => {
+  test('a new station course has its own bilingual form and pricing', async ({ page }) => {
+    await page.goto('/admin/courses/new?ageGroup=10-13');
+    const name = 'An introduction to building and programming autonomous robots';
+    await text(page, /^Course title \(English\)/).fill(name);
+    await text(page, /^Course title \(Français\)/).fill('Robotique avancée');
+    await page.getByLabel('Sessions', { exact: true }).fill('31');
+    await page.getByLabel('Hours each').fill('1.5');
+    await expect(page.getByRole('combobox', { name: 'Age group' })).toHaveValue('10-13');
+    await expect(page.getByLabel('Sessions', { exact: true })).toHaveValue('31');
+    await expect(page.getByLabel('Hours each')).toHaveValue('1.5');
+    await page.getByRole('checkbox', { name: 'Summer school course' }).check();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByLabel('Full season (TND)')).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Summer school course' }).uncheck();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByLabel('Full season (TND)')).toBeHidden();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+    await expect(page.getByRole('button', { name: 'Basics' })).toHaveAttribute('aria-current', 'step');
+    await expect(text(page, /^Course title \(English\)/)).toHaveValue(name);
+    await expect(text(page, /^Course title \(Français\)/)).toHaveValue('Robotique avancée');
+  });
+
+  test('station cards only edit the coach video', async ({ page }) => {
+    await page.goto('/admin/courses');
+    await page.getByRole('link', { name: /Station 3 page/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel('Coach video')).toHaveCount(1);
+    await expect(dialog.locator('textarea, select, input:not([type=hidden]):not([type=file])')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/admin\/courses$/);
+  });
+
+  test('the course dialog preserves the grid and older links still work', async ({ page }) => {
     const { slug } = await openFirstCourse(page);
-    await expect(page.getByRole('link', { name: 'Courses' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Français' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close editor' })).toBeVisible();
+    await expect(page.getByRole('dialog').locator('[name^=video], [accept="video/*"]')).toHaveCount(0);
+    await expect(text(page, /^Course title \(Français\)/)).toBeVisible();
     await expect(page.getByText('Everything is saved')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator(`a[href="/admin/courses/${slug}"]`)).toBeFocused();
 
     await page.goto(`/admin/courses?edit=${slug}`);
     await expect(page).toHaveURL(new RegExp(`/admin/courses/${slug}$`));
     await page.goto('/admin/courses?new=summer');
     await expect(page).toHaveURL(/\/admin\/courses\/new\?summer=1$/);
-    await expect(page.getByRole('button', { name: 'Add course' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeVisible();
   });
 
-  test('text typed on the page is saved in English and in French', async ({ page }) => {
+  test('form text is saved in English and in French', async ({ page }) => {
     const { slug } = await openFirstCourse(page);
-    const en = await text(page, /^Description \(English\)/).textContent();
-    await page.getByRole('button', { name: 'Français' }).click();
-    const fr = await text(page, /^Description \(Français\)/).textContent();
-    await page.getByRole('button', { name: 'English' }).click();
+    const en = await text(page, /^Description \(English\)/).inputValue();
+    const fr = await text(page, /^Description \(Français\)/).inputValue();
 
     await text(page, /^Description \(English\)/).fill('An English description written in place.');
     await expect(page.getByText('Unsaved changes')).toBeVisible();
-    await page.getByRole('button', { name: 'Français' }).click();
     await text(page, /^Description \(Français\)/).fill('Une description française écrite sur place.');
-    // Switching back keeps what was typed in English
-    await page.getByRole('button', { name: 'English' }).click();
-    await expect(text(page, /^Description \(English\)/)).toHaveText('An English description written in place.');
+    await expect(text(page, /^Description \(English\)/)).toHaveValue('An English description written in place.');
     await save(page);
-    await expect(page).toHaveURL(new RegExp(`/admin/courses/${slug}`));
-    await expect(page.getByText('Everything is saved')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/courses$/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.goto(`/en/course/${slug}`);
     await expect(page.getByText('An English description written in place.')).toBeVisible();
@@ -73,16 +111,17 @@ test.describe('Course editor', () => {
 
     await page.goto(`/admin/courses/${slug}`);
     await text(page, /^Description \(English\)/).fill(en ?? '');
-    await page.getByRole('button', { name: 'Français' }).click();
     await text(page, /^Description \(Français\)/).fill(fr ?? '');
     await save(page);
   });
 
   test('skills are added with Enter and removed, and floating labels change', async ({ page }) => {
     const { slug } = await openFirstCourse(page);
+    await page.getByText('More settings', { exact: true }).click();
     const label = text(page, /^Floating label 1 \(English\)/);
-    const oldLabel = (await label.textContent()) ?? '';
+    const oldLabel = (await label.inputValue()) ?? '';
 
+    await page.getByText('Skills', { exact: true }).click();
     await page.getByRole('button', { name: 'Add a skill' }).click();
     await page.keyboard.type('Build a paper robot');
     await page.keyboard.press('Enter');
@@ -93,9 +132,11 @@ test.describe('Course editor', () => {
     await page.goto(`/en/course/${slug}`);
     await expect(page.getByText('Build a paper robot')).toBeVisible();
     await expect(page.getByText('Explain it to a friend')).toBeVisible();
-    await expect(page.getByText('Learn by playing')).toBeAttached();
+    if (page.url().includes('/course/')) await expect(page.getByText('Learn by playing')).toBeAttached();
 
     await page.goto(`/admin/courses/${slug}`);
+    await page.getByText('Skills', { exact: true }).click();
+    await page.getByText('More settings', { exact: true }).click();
     await page.getByRole('button', { name: 'Remove Build a paper robot' }).click();
     await page.getByRole('button', { name: 'Remove Explain it to a friend' }).click();
     await text(page, /^Floating label 1 \(English\)/).fill(oldLabel);
@@ -105,38 +146,41 @@ test.describe('Course editor', () => {
   });
 
   test('saving needs an English title, and leaving with unsaved changes asks first', async ({ page }) => {
-    const { slug } = await openFirstCourse(page);
+    await openFirstCourse(page);
     await text(page, /^Course title \(English\)/).fill('');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Give the course a title in English' })).toBeVisible();
 
     page.once('dialog', (dialog) => void dialog.dismiss());
-    await page.getByRole('link', { name: 'Courses' }).click();
-    await expect(page).toHaveURL(new RegExp(`/admin/courses/${slug}$`));
+    await page.getByRole('button', { name: 'Close editor' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
 
     page.once('dialog', (dialog) => void dialog.accept());
-    await page.getByRole('link', { name: 'Courses' }).click();
-    await expect(page).toHaveURL(/\/admin\/courses$/);
+    await page.getByRole('button', { name: 'Close editor' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('a session count changed in the settings shows on the page preview at once', async ({ page }) => {
+  test('session count and duration can be edited independently', async ({ page }) => {
     await openFirstCourse(page);
-    // The sessions box on the page opens the settings that hold it
-    await page.getByRole('button', { name: /^\d+\s*sessions$/ }).click();
+    await page.getByText('Age group and sessions', { exact: true }).click();
     const sessions = page.getByLabel('Sessions', { exact: true });
     await expect(sessions).toBeVisible();
     await sessions.fill('31');
-    await expect(page.getByRole('button', { name: /^31\s*sessions$/ })).toBeVisible();
+    await expect(sessions).toHaveValue('31');
+    await expect(page.getByLabel('Hours each')).toBeVisible();
   });
 
-  test('a new summer course without prices opens the Prices settings instead of saving', async ({ page }) => {
-    await page.goto('/admin/courses/new?summer=1');
+  test('a new summer course without prices requires both price fields before saving', async ({ page }) => {
+    await page.goto('/admin/courses');
+    await page.getByRole('link', { name: 'New summer course' }).click();
     await text(page, /^Course title \(English\)/).fill('Summer test course');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     const monthly = page.getByLabel('Monthly (TND)');
-    await expect(monthly).toBeHidden();
-    await page.getByRole('button', { name: 'Add course' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Fill in the fields marked in the settings' })).toBeVisible();
     await expect(monthly).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/courses\/new\?summer=1$/);
+    await page.getByRole('button', { name: 'Add course' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Fill in the marked fields' })).toBeVisible();
+    await expect(monthly).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/courses$/);
   });
 });

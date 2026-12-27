@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, School, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, School, Send } from 'lucide-react';
+import FormProgress from '@/components/FormProgress';
 import PendingSubmitButton from '@/components/portal/PendingSubmitButton';
 import Captcha from '@/components/security/Captcha';
 import { SCHOOL_SYSTEMS, schoolSystemLabel } from '@/lib/preinscription/school-systems';
@@ -136,11 +137,10 @@ export default function PreinscriptionForm({ locale, isFr, submitAction, courseG
   };
 
   const steps = [
-    { number: 1, title: isFr ? "L'enfant" : 'The child' },
-    { number: 2, title: isFr ? 'Le parent' : 'The parent' },
-    { number: 3, title: isFr ? 'Vérification' : 'Review' },
+    isFr ? "L'enfant" : 'The child',
+    isFr ? 'Le parent' : 'The parent',
+    isFr ? 'Vérification' : 'Review',
   ];
-  const currentStep = steps[step - 1];
 
   const reviewRows: [string, string][] = [
     [isFr ? "Nom de l'enfant" : "Child's name", values.childFullName],
@@ -169,53 +169,7 @@ export default function PreinscriptionForm({ locale, isFr, submitAction, courseG
     <form ref={formRef} action={submitAction} onSubmit={handleSubmit} className="mt-8 rounded-[2rem] border border-ink/10 bg-white p-6 shadow-soft sm:p-8">
       <input type="hidden" name="locale" value={locale} />
 
-      <nav aria-label={isFr ? 'Étapes du formulaire' : 'Form steps'}>
-        <ol className="flex items-center justify-between gap-2">
-          {steps.map((item) => {
-            const complete = step > item.number;
-            const active = step === item.number;
-            return (
-              <li key={item.number} className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => item.number < step && setStep(item.number)}
-                  disabled={item.number > step}
-                  className={`flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2 text-left transition sm:gap-3 ${complete ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
-                  aria-current={active ? 'step' : undefined}
-                >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors duration-300 ${
-                      active || complete ? 'bg-brand-violet text-white' : 'bg-slate-100 text-slate-400'
-                    }`}
-                  >
-                    {complete ? <Check className="h-4 w-4" aria-hidden="true" /> : item.number}
-                  </span>
-                  {/* On phones only the current step is named; the caption
-                      under the bar names it too */}
-                  <span
-                    className={`truncate text-sm font-semibold transition-colors ${active ? 'text-ink' : complete ? 'hidden text-stone sm:inline' : 'hidden text-slate-400 sm:inline'}`}
-                  >
-                    {item.title}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-        <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"
-          role="progressbar"
-          aria-valuemin={1}
-          aria-valuemax={steps.length}
-          aria-valuenow={step}
-          aria-label={isFr ? 'Progression' : 'Progress'}
-        >
-          <div className="h-full rounded-full bg-brand-violet transition-[width] duration-500 ease-out" style={{ width: `${(step / steps.length) * 100}%` }} />
-        </div>
-        <p className="mt-3 text-xs font-bold uppercase tracking-[0.15em] text-slate-400">
-          {isFr ? 'Étape' : 'Step'} {step} / {steps.length} — {currentStep.title}
-        </p>
-      </nav>
+      <FormProgress steps={steps} step={step} onSelect={setStep} isFr={isFr} />
 
       <div className="mt-8 border-t border-ink/10 pt-8">
         <fieldset data-step="1" hidden={step !== 1} className="space-y-5">

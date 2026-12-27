@@ -49,6 +49,8 @@
     "pickAria": "Tranches d'âge"
   },
   "station": {
+    "readMore": "Lire la suite",
+    "readLess": "Réduire",
     "allAgeGroups": "Toutes les tranches d'âge",
     "keyFacts": "Le programme en chiffres",
     "perSession": "par séance",

@@ -131,7 +131,7 @@ function AgeGroupForm({ group, isNew }: { group: AgeGroupEntry; isNew: boolean }
               href={`/admin/courses/station/${encodeURIComponent(group.slug)}`}
               className="inline-flex text-xs font-semibold text-accent underline-offset-2 hover:underline"
             >
-              Edit this page (heading, coach video, texts) in Courses
+              Edit coach video in Courses
             </Link>
           ) : null}
         </div>

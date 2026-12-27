@@ -64,6 +64,51 @@ test.describe('FAQ', () => {
 });
 
 test.describe('Courses navigation', () => {
+  test('a selected station course stays in view when the window narrows', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/courses/10-13');
+    const tabs = page.getByRole('tab');
+    await tabs.first().focus();
+    await page.keyboard.press('End');
+    await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => tabs.last().evaluate((tab) => {
+      const bounds = tab.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth + 1;
+    })).toBe(true);
+  });
+
+  test('station tabs contain long names and wrap extra courses on desktop', async ({ page }) => {
+    await page.goto('/courses/10-13');
+    const tabs = page.getByRole('tablist').getByRole('tab');
+    await expect(tabs.first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    // Exercise the layout with additional courses without changing the admin catalogue.
+    const result = await tabs.evaluateAll((buttons) => {
+      const list = buttons[0].parentElement!;
+      for (const name of ['Artificial Intelligence', 'ComputerScience'.repeat(6)]) {
+        const extra = buttons[0].cloneNode(true) as HTMLButtonElement;
+        extra.setAttribute('aria-selected', 'false');
+        extra.children[1].textContent = name;
+        list.appendChild(extra);
+      }
+      const all = Array.from(list.children);
+      return {
+        overflow: all.filter((button) => {
+          const name = button.children[1];
+          return name.scrollWidth > name.clientWidth + 1 ||
+            name.getBoundingClientRect().right > button.getBoundingClientRect().right;
+        }).length,
+        rows: new Set(all.map((button) => button.getBoundingClientRect().bottom)).size,
+        desktop: window.innerWidth > 1120,
+      };
+    });
+    expect(result.overflow).toBe(0);
+    if (result.desktop) expect(result.rows).toBeGreaterThan(1);
+    await expectNoHorizontalOverflow(page, 'station tabs with additional courses');
+  });
+
   test('age group cards show a label, summary and both actions', async ({ page }) => {
     await page.goto('/en/courses/4-5');
     const card = page.locator('article').filter({ hasText: 'Tech Explorers' });

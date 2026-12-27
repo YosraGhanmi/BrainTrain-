@@ -3,7 +3,6 @@ import { notFound, redirect } from 'next/navigation';
 import StationEditor from '@/components/admin/station-editor/StationEditor';
 import { requireAdminOnly } from '@/lib/admin/guard';
 import { readContent } from '@/lib/content/store';
-import { ageSpan, formatHours as hours, sessionLengthSpan } from '@/lib/content/station';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,47 +20,6 @@ export default async function AdminStationEditorPage(props: {
   // Shown as cards, each course on its own page: nothing to edit here
   if (!group.singlePage) redirect('/admin/courses');
 
-  const { classFormat, contact } = content;
-  const courses = content.courses.filter((c) => c.ageGroupSlug === slug && !c.summer);
-  const fallback = courses.find((c) => c.videoFile);
-
-  // A save reloads this page: a new key starts the editor over from what was saved
-  const version = createHash('sha1')
-    .update(JSON.stringify({ group, stationPage: content.stationPage }))
-    .digest('hex');
-
-  return (
-    <StationEditor
-      key={version}
-      slug={slug}
-      stage={group.stage}
-      label={group.label}
-      color={group.color}
-      page={group.page}
-      texts={content.stationPage}
-      courses={courses.map((c) => ({
-        slug: c.slug,
-        name: c.title,
-        sessions: c.sessions,
-        hours: hours(c.sessionHours ?? classFormat.sessionHours),
-        color: c.color,
-        icon: c.icon,
-      }))}
-      facts={{
-        sessionHours: sessionLengthSpan(courses.map((c) => c.sessionHours ?? classFormat.sessionHours), classFormat.sessionHours),
-        groupSize: classFormat.maxGroupSize,
-        ages: ageSpan(group.minAge, group.maxAge, group.label.en),
-      }}
-      image={group.image}
-      fallbackVideo={fallback?.videoFile ? { videoFile: fallback.videoFile, videoPoster: fallback.videoPoster ?? '' } : null}
-      familyDiscountPercent={content.familyDiscountPercent}
-      contact={{
-        phone: contact.phone.value,
-        email: contact.email.value,
-        address: [contact.address.street, contact.address.city].filter(Boolean).join(', '),
-      }}
-      publicHref={`/courses/${encodeURIComponent(slug)}`}
-      notice={searchParams.error ? 'error' : searchParams.saved ? 'saved' : null}
-    />
-  );
+  const version = createHash('sha1').update(JSON.stringify(group)).digest('hex');
+  return <StationEditor key={version} group={group} error={Boolean(searchParams.error)} />;
 }

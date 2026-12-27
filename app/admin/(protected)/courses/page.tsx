@@ -1,4 +1,7 @@
 import { readContent } from '@/lib/content/store';
+import { stationCourses } from '@/lib/content/station';
+import { courseOverrides } from '@/lib/course-editor';
+import { listDbPricingRules } from '@/lib/db/pricing';
 import CoursesManager from '@/components/admin/CoursesManager';
 import { requireAdminOnly } from '@/lib/admin/guard';
 import { redirect } from 'next/navigation';
@@ -14,12 +17,13 @@ export default async function AdminCoursesPage(props: { searchParams: Promise<{ 
   // Older links opened a course in a pop-up on this page
   if (searchParams.new === 'summer') redirect('/admin/courses/new?summer=1');
   if (searchParams.edit) redirect(`/admin/courses/${encodeURIComponent(searchParams.edit)}`);
-  const { courses, ageGroups } = (await readContent());
+  const [content, rules] = await Promise.all([readContent(), listDbPricingRules()]);
+  const { courses, ageGroups, classFormat } = content;
 
   const groupedCourses = ageGroups.map((group, i) => ({
     group,
     color: AGE_GROUP_PASTELS[i % AGE_GROUP_PASTELS.length],
-    courses: courses.filter((c) => c.ageGroupSlug === group.slug && !c.summer),
+    courses: stationCourses(courses, group.slug),
   }));
   const summerCourses = ageGroups
     .map((group) => ({ group, courses: courses.filter((c) => c.ageGroupSlug === group.slug && c.summer) }))
@@ -31,6 +35,8 @@ export default async function AdminCoursesPage(props: { searchParams: Promise<{ 
       <CoursesManager
         groupedCourses={groupedCourses}
         summerCourses={summerCourses}
+        standardSessionHours={classFormat.sessionHours}
+        overrides={courseOverrides(rules)}
       />
     </div>
   );
