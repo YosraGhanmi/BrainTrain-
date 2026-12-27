@@ -10,7 +10,6 @@ export async function courseDetailLabels(locale: AppLocale): Promise<CourseDetai
   return {
     allCourses: t('allCourses'),
     enroll: t('enrollInCourse'),
-    sessions: t('sessions'),
     length: tc('lengthLabel'),
     group: tc('groupLabel'),
     outcome: tc('outcomeHeading'),

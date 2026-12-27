@@ -29,6 +29,7 @@ export function newCourse(ageGroups: AgeGroupEntry[], summer: boolean, ageGroup?
     highlights: [],
     outcome: { en: '', fr: '' },
     skills: [],
+    technologies: [],
     tools: [],
     seoTitle: { en: '', fr: '' },
     seoDescription: { en: '', fr: '' },

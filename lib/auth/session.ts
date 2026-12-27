@@ -32,6 +32,10 @@ function timingSafeStringEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+export function adminSignInConfigured(): boolean {
+  return Boolean(getAdminEmail() && getAdminPassword() && getSecret());
+}
+
 export function checkCredentials(email: string, password: string): boolean {
   const configuredEmail = getAdminEmail();
   const configuredPassword = getAdminPassword();

@@ -34,6 +34,7 @@ export default async function AdminCoursesPage(props: { searchParams: Promise<{ 
       <h1 className="text-center font-display text-4xl font-semibold text-ink">Courses</h1>
       <CoursesManager
         groupedCourses={groupedCourses}
+        stationPage={content.stationPage}
         summerCourses={summerCourses}
         standardSessionHours={classFormat.sessionHours}
         overrides={courseOverrides(rules)}

@@ -11,6 +11,7 @@ export default function PasswordField() {
       <input
         id="password"
         name="password"
+        autoComplete="current-password"
         type={visible ? 'text' : 'password'}
         required
         className="w-full rounded-xl border border-ink/10 bg-slate-50 px-5 py-4 pr-12 text-base text-ink outline-none transition focus:border-accent"

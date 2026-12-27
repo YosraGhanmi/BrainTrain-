@@ -7,12 +7,11 @@ export function paletteVars(p: CoursePalette): CSSProperties {
   return { '--cc': p.accent, '--ct': p.tint, '--ct2': p.tint2, '--cb': p.border } as CSSProperties;
 }
 
-export function CourseTabContent({ art, name, meta }: { art: ReactNode; name: ReactNode; meta: string }) {
+export function CourseTabContent({ art, name }: { art: ReactNode; name: ReactNode }) {
   return (
     <>
       <span className={styles.tabArt} aria-hidden>{art}</span>
       <span className={styles.tabName}>{name}</span>
-      <span className={styles.tabMeta}>{meta}</span>
     </>
   );
 }
@@ -25,21 +24,19 @@ export function CourseHeading({ text }: { text: string }) {
 export function CoursePanel({
   heading,
   description,
-  outcome,
-  outcomeLabel,
+  technologies,
+  technologiesLabel,
   skills,
   skillsLabel,
-  addSkill,
   facts,
   enroll,
 }: {
   heading: ReactNode;
   description: ReactNode;
-  outcome: ReactNode;
-  outcomeLabel: string;
+  technologies: string[];
+  technologiesLabel: string;
   skills: ReactNode[];
   skillsLabel: string;
-  addSkill?: ReactNode;
   facts: { value: ReactNode; label: string }[];
   enroll: ReactNode;
 }) {
@@ -50,15 +47,17 @@ export function CoursePanel({
           <h3 className={styles.tagline}>{heading}</h3>
           {description ? <p className={styles.desc}>{description}</p> : null}
         </div>
-        {outcome || skills.length || addSkill ? (
+        {technologies.length || skills.length ? (
           <div className={styles.panelDetails}>
-            {outcome ? (
-              <div className={styles.outcome}>
-                <span className={styles.label}>{outcomeLabel}</span>
-                <p>{outcome}</p>
+            {technologies.length ? (
+              <div className={styles.technologies}>
+                <span className={styles.label}>{technologiesLabel}</span>
+                <ul aria-label={technologiesLabel}>
+                  {technologies.map((tag, index) => <li key={index}>{tag}</li>)}
+                </ul>
               </div>
             ) : null}
-            {skills.length || addSkill ? (
+            {skills.length ? (
               <div className={styles.skills}>
                 <span className={styles.label}>{skillsLabel}</span>
                 <ul>
@@ -70,7 +69,6 @@ export function CoursePanel({
                       <span className="min-w-0">{skill}</span>
                     </li>
                   ))}
-                  {addSkill ? <li>{addSkill}</li> : null}
                 </ul>
               </div>
             ) : null}

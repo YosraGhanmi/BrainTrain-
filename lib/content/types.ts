@@ -86,11 +86,12 @@ export type CourseEntry = {
   // Course page content; empty values are hidden on the page.
   // tagline: line under the title, words wrapped in *stars* get highlighted
   // outcome: what the child can do by the end of the year
-  // skills: checklist next to the outcome; tools: kits / software used
+  // Station tabs use bilingual technology tags. Standalone courses use tools.
   tagline: LocalizedString;
   highlights: CourseHighlight[];
   outcome: LocalizedString;
   skills: LocalizedString[];
+  technologies?: LocalizedString[];
   tools: string[];
   // Search engine <title> and meta description of the course page; empty
   // falls back to "<title> | BrainTrain" and the description
@@ -450,36 +451,20 @@ export type CoursesStoryTextKey = (typeof COURSES_STORY_TEXT_KEYS)[number];
 // An age group shown as one page (its courses as tabs on /courses/<slug>)
 // instead of a list of cards that each open their own page. The texts that
 // differ per age group live on the age group (AgeGroupEntry.page); the ones
-// below are shared. {station} is replaced by the station ("Station 3", the
-// stage name before " · "), {count} by the number of courses.
-export type StationPagePlan = { title: LocalizedString; text: LocalizedString };
+// below are shared. {count} is replaced by the number of courses.
 export type StationPageContent = {
-  coursesEyebrow: LocalizedString;
   coursesHeading: LocalizedString;
   coursesIntro: LocalizedString;
-  payEyebrow: LocalizedString;
-  payHeading: LocalizedString;
-  payIntro: LocalizedString;
-  // Monthly, per term, full year
-  payPlans: StationPagePlan[];
-  // After the family discount badge ("-5%")
-  siblingNote: LocalizedString;
   ctaHeading: LocalizedString;
   ctaText: LocalizedString;
 };
 export const STATION_PAGE_TEXT_KEYS = [
-  'coursesEyebrow',
   'coursesHeading',
   'coursesIntro',
-  'payEyebrow',
-  'payHeading',
-  'payIntro',
-  'siblingNote',
   'ctaHeading',
   'ctaText',
 ] as const satisfies readonly (keyof StationPageContent)[];
 export type StationPageTextKey = (typeof STATION_PAGE_TEXT_KEYS)[number];
-export const STATION_PAGE_PLAN_COUNT = 3;
 
 // An age group's own texts on its one-page layout
 export type AgeGroupPage = {

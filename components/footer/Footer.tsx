@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import SocialIcon from '@/components/social/SocialIcon';
+import SectionWave from '@/components/SectionWave';
 import TextMorph from '@/components/text/TextMorph';
 import { readContent } from '@/lib/content/store';
 import { whatsappHref } from '@/lib/contact/whatsapp';
@@ -37,7 +38,7 @@ function BulletLink({ href, color, children }: { href: string; color: string; ch
 
 // Everything here but the link labels comes from the admin panel: contact
 // details and the tagline (Contact), social links, and the age groups
-export default async function Footer({ straightEdge = false }: { straightEdge?: boolean }) {
+export default async function Footer() {
   const [content, locale, t, nav] = await Promise.all([
     readContent(),
     getLocale() as Promise<AppLocale>,
@@ -68,16 +69,7 @@ export default async function Footer({ straightEdge = false }: { straightEdge?: 
 
   return (
     <footer className="relative overflow-x-clip bg-[#0b1a3a] px-6 pb-8 pt-16 text-white md:px-10 lg:px-16">
-      {!straightEdge && (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 1440 60"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute bottom-full left-0 h-6 w-full translate-y-px sm:h-10 lg:h-12"
-        >
-          <path d="M0 30 C180 60 360 0 540 30 S900 60 1080 30 S1260 0 1440 30 V60 H0 Z" fill="#0b1a3a" />
-        </svg>
-      )}
+      <SectionWave fill="#0b1a3a" />
       <div
         className="pointer-events-none absolute inset-0 opacity-30"
         style={{

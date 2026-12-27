@@ -214,7 +214,7 @@ export default function ContactSection({ contact, captchaSiteKey = null }: { con
             <Captcha siteKey={captchaSiteKey} action="contact" locale={locale} />
 
             {status === 'captcha' ? (
-              <p role="alert" className="text-sm font-semibold text-red-600">
+              <p role="alert" className="text-sm font-semibold text-violet-600">
                 {t('captchaFailed')}
               </p>
             ) : null}

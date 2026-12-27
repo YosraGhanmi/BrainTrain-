@@ -13,10 +13,9 @@ export type ExplorerCourse = {
   key: string;
   slug: string;
   name: string;
-  meta: string;
   tagline: string;
   description: string;
-  outcome: string;
+  technologies: string[];
   skills: string[];
   facts: { value: string; label: string }[];
   enrollHref: string;
@@ -40,12 +39,12 @@ function keyFrom(value: string | null, courses: ExplorerCourse[]): string | null
 export default function CourseExplorer({
   courses,
   tabsLabel,
-  outcomeLabel,
+  technologiesLabel,
   skillsLabel,
 }: {
   courses: ExplorerCourse[];
   tabsLabel: string;
-  outcomeLabel: string;
+  technologiesLabel: string;
   skillsLabel: string;
 }) {
   const [selected, setSelected] = useState(courses[0]?.key ?? '');
@@ -109,7 +108,7 @@ export default function CourseExplorer({
               onClick={() => choose(i)}
               onKeyDown={(e) => onKeyDown(e, i)}
             >
-              <CourseTabContent art={c.art} name={c.name} meta={c.meta} />
+              <CourseTabContent art={c.art} name={c.name} />
             </button>
           );
         })}
@@ -128,8 +127,8 @@ export default function CourseExplorer({
           <CoursePanel
             heading={<CourseHeading text={c.tagline || c.name} />}
             description={c.description}
-            outcome={c.outcome}
-            outcomeLabel={outcomeLabel}
+            technologies={c.technologies}
+            technologiesLabel={technologiesLabel}
             skills={c.skills}
             skillsLabel={skillsLabel}
             facts={c.facts}

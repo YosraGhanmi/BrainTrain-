@@ -133,7 +133,7 @@ export const SUMMER_SHEET: SheetAgeGroup[] = [
           fr: 'Un bootcamp intensif chaque jeudi et vendredi matin. Seulement 30 enfants sélectionnés.',
         },
         icon: 'Trophy',
-        color: '#ef4444',
+        color: '#8b6cff',
         sessions: 22,
         sessionHours: 4,
         monthly: 350,

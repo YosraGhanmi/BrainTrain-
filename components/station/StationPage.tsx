@@ -3,11 +3,11 @@ import { ArrowLeft, ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { WhatsAppIcon } from '@/components/courses/HeroAgeParts';
+import SectionWave from '@/components/SectionWave';
 import { CourseArt } from '@/components/illustrations/CourseIllustration';
 import HeroLead from './HeroLead';
 import CoachVideo from '@/components/station/CoachVideo';
 import CourseExplorer, { type ExplorerCourse } from '@/components/station/CourseExplorer';
-import CtaSpheres from '@/components/station/CtaSpheres';
 import LiquidCarveButton from '@/components/station/LiquidCarveButton';
 import { coursePalette } from '@/lib/color';
 import { fillAge, whatsappMessageHref } from '@/lib/contact/whatsapp';
@@ -29,7 +29,7 @@ function Accented({ text }: { text: string }) {
 }
 
 // An age group shown as one page: its courses as tabs, with the coach video,
-// the payment options and a call to book a free trial class
+// technology tags and a call to book a free trial class
 export default async function StationPage({
   group,
   courses,
@@ -45,9 +45,10 @@ export default async function StationPage({
 }) {
   const t = await getTranslations({ locale, namespace: 'station' });
   const text = (value: LocalizedString) => value[locale] || value.en;
-  const { classFormat, contact, coursesStory, stationPage, familyDiscountPercent } = content;
+  const { classFormat, contact, coursesStory, stationPage } = content;
 
   const engineer = group.slug === '10-13';
+  const shortTrial = group.slug === '4-5';
   const label = text(group.label);
   const stage = text(group.stage);
   const { station } = splitStage(stage);
@@ -73,16 +74,14 @@ export default async function StationPage({
       key: courseKey(c.slug, group.slug),
       slug: c.slug,
       name,
-      meta: t('sessionsMeta', { count: c.sessions, hours: sessionHours }),
       tagline: text(c.tagline),
       description: text(c.description),
-      outcome: text(c.outcome),
+      technologies: (c.technologies ?? []).map(text).filter(Boolean),
       skills: c.skills.map(text).filter(Boolean),
       facts: [
-        { value: String(c.sessions), label: t('sessions') },
         { value: sessionHours, label: t('perSession') },
         { value: String(classFormat.maxGroupSize), label: t('kidsMax') },
-        { value: ages, label: t('yearsOld') },
+        { value: c.slug === 'entrepreneuriat-6-9' && group.slug === '6-9' ? '8–9' : ages, label: t('yearsOld') },
       ],
       enrollHref: courseRegisterHref(routeToForm, c.slug, `/courses/${group.slug}`),
       enrollLabel: t('enroll'),
@@ -191,79 +190,58 @@ export default async function StationPage({
         <section id="courses" className={styles.courses} aria-labelledby="courses-heading">
           <div className={styles.wrap}>
             <div className={`${styles.coursesHead} ${styles.reveal}`}>
-              {fill(stationPage.coursesEyebrow) ? <p className={styles.eyebrow}>{fill(stationPage.coursesEyebrow)}</p> : null}
               <h2 id="courses-heading">{fill(stationPage.coursesHeading)}</h2>
               {fill(stationPage.coursesIntro) ? <p>{fill(stationPage.coursesIntro)}</p> : null}
             </div>
             <CourseExplorer
               courses={explorer}
               tabsLabel={t('coursesTabs', { station: station || label })}
-              outcomeLabel={t('outcome')}
+              technologiesLabel={t('technologies')}
               skillsLabel={t('skills')}
             />
           </div>
         </section>
       ) : null}
 
-      {/* Payment options; no prices, since none are published */}
-      <section className={styles.pay} aria-labelledby="pay-heading">
-        <div className={styles.wrap}>
-          <div className={`${styles.payHead} ${styles.reveal}`}>
-            {fill(stationPage.payEyebrow) ? (
-              <p className={`${styles.eyebrow} ${styles.eyebrowCenter}`} style={{ color: 'var(--muted)' }}>
-                {fill(stationPage.payEyebrow)}
+      <section className="mt-14 lg:mt-20" aria-labelledby="cta-heading">
+        <SectionWave fill="#fff" inFlow />
+        <div className="bg-white pb-16 pt-10 lg:pb-24 lg:pt-16">
+          <div className={`${styles.wrap} ${styles.ctaBand}`}>
+            <div>
+              <h2 id="cta-heading"><Accented text={fill(stationPage.ctaHeading)} /></h2>
+              <p className={styles.ctaText}>
+                {fill(stationPage.ctaText).replace('{duration}', t(shortTrial ? 'shortTrialDuration' : 'trialDuration'))}
               </p>
-            ) : null}
-            <h2 id="pay-heading">{fill(stationPage.payHeading)}</h2>
-            {fill(stationPage.payIntro) ? <p>{fill(stationPage.payIntro)}</p> : null}
-          </div>
-          <div className={`${styles.payGrid} ${styles.reveal}`}>
-            {stationPage.payPlans.map((plan, i) =>
-              text(plan.title) ? (
-                <div key={i} className={styles.payCard}>
-                  <div className={styles.payTop}>
-                    {/* Monthly: six dots; per term: three bars; the year: one */}
-                    <span aria-hidden className={`${styles.rhythm} ${[styles.rhythm1, styles.rhythm2, styles.rhythm3][i] ?? ''}`}>
-                      {Array.from({ length: [6, 3, 1][i] ?? 1 }, (_, n) => (
-                        <i key={n} />
-                      ))}
-                    </span>
-                  </div>
-                  <h3>{text(plan.title)}</h3>
-                  {text(plan.text) ? <p>{text(plan.text)}</p> : null}
-                </div>
-              ) : null,
-            )}
-          </div>
-          {familyDiscountPercent > 0 && text(stationPage.siblingNote) ? (
-            <div className={`${styles.sibling} ${styles.reveal}`}>
-              <span className={styles.siblingBadge}>-{familyDiscountPercent}%</span>
-              <span>{text(stationPage.siblingNote)}</span>
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Last call to action */}
-      <section className={styles.cta} aria-labelledby="cta-heading">
-        <div className={styles.wrap}>
-          <div className={`${styles.ctaBand} ${styles.reveal}`}>
-            {/* Glossy spheres, one lit in the age group colour */}
-            <CtaSpheres />
-            <div className={styles.ctaContent}>
-              {stage ? <p className={styles.ctaEyebrow}>{stage}</p> : null}
-              <h2 id="cta-heading">{fill(stationPage.ctaHeading)}</h2>
-              {fill(stationPage.ctaText) ? <p className={styles.ctaText}>{fill(stationPage.ctaText)}</p> : null}
               <div className={styles.ctaButtons}>
-                {trialButton}
-                {levelHref ? (
+                {trialHref && (
+                  <a className={styles.ctaButton} href={trialHref} target="_blank" rel="noopener noreferrer">
+                    <WhatsAppIcon />
+                    {t('bookTrial')}
+                  </a>
+                )}
+                {levelHref && (
                   <a className={styles.levelLink} href={levelHref} target="_blank" rel="noopener noreferrer">
-                    <strong>{t('bookLevelTest')}</strong>
+                    <span>{t('alreadyExperienced')} <strong>{t('bookLevelTest')}</strong></span>
                     <ArrowRight aria-hidden strokeWidth={2.4} />
                   </a>
-                ) : null}
+                )}
               </div>
             </div>
+            <ol className={styles.ctaSteps}>
+              {[
+                [t('trialMessage'), t('trialMessageText')],
+                [t('trialDay'), t('trialDayText')],
+                [t('trialJoin'), t(shortTrial ? 'shortTrialJoinText' : 'trialJoinText')],
+              ].map(([title, description], index) => (
+                <li key={title}>
+                  <b aria-hidden>{index + 1}</b>
+                  <div>
+                    <strong>{title}</strong>
+                    <span>{description}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
             <div className={styles.contact}>
               {contact.phone.value ? (
                 <a href={contact.phone.href}>

@@ -20,6 +20,6 @@ export default async function AdminStationEditorPage(props: {
   // Shown as cards, each course on its own page: nothing to edit here
   if (!group.singlePage) redirect('/admin/courses');
 
-  const version = createHash('sha1').update(JSON.stringify(group)).digest('hex');
-  return <StationEditor key={version} group={group} error={Boolean(searchParams.error)} />;
+  const version = createHash('sha1').update(JSON.stringify([group, content.stationPage])).digest('hex');
+  return <StationEditor key={version} group={group} texts={content.stationPage} error={Boolean(searchParams.error)} />;
 }

@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { prisma } from '@/lib/db/prisma';
+import { defaultTechnologies } from './technologies';
 import { parseAgeRange } from './age-range';
 import { PROGRAM_KEYS, COURSES_STORY_TEXT_KEYS, STATION_PAGE_TEXT_KEYS } from './types';
 import { DEFAULT_PALMARES } from './palmares-defaults';
@@ -9,7 +10,7 @@ import { DEFAULT_HOLIDAY_CAMP, normalizeHolidayCamp } from './holiday-camp';
 import type { SiteContent, HeroVideo, HeroText, ProgramCard, MethodContent, AboutContent, ContactContent, FaqContent, ProgramKey, LocalizedString, StatEntry, TimelineEntry, CourseEntry, AgeGroupEntry, NewsPost, CalendarEvent, ClassFormat, SummerSchoolSettings, PalmaresContent, EventsContent, CoursesStoryContent, CoursesStoryTextKey, StationPageContent, StationPageTextKey } from './types';
 
 // See migrate() below
-const CONTENT_REVISION = 3;
+const CONTENT_REVISION = 4;
 // Age group page headings and intros (English) used before revision 2
 const EARLIER_PAGE_TEXTS = [
   'First steps into technology, *one discovery at a time*',
@@ -22,7 +23,7 @@ const EARLIER_PAGE_TEXTS = [
 // The age groups' names before they became stations, in both languages
 const OLD_STAGE_NAMES = ['Little Explorers', 'Young Builders', 'Inventors', 'Innovators', 'Les petits explorateurs', 'Les jeunes bâtisseurs', 'Les inventeurs', 'Les innovateurs'];
 // No red anywhere on the site: course colours that were red become violet
-const RED_COURSE_COLORS = ['#ff5a5f', '#ef4444', '#ef4b4b', '#d93f3f', '#e8303a', '#c83030', '#ff5d73'];
+const RED_COURSE_COLORS = ['#ff5a5f', '#ef4444', '#ef4b4b', '#d93f3f', '#e8303a', '#c83030', '#ff5d73', '#ca3035'];
 const VIOLET = '#8b6cff';
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -435,31 +436,18 @@ const DEFAULT_CONTENT: SiteContent = {
     },
   },
   stationPage: {
-    coursesEyebrow: { en: '{count} courses, one programme', fr: '{count} cours, un seul programme' },
     coursesHeading: { en: 'What your child will learn and build', fr: 'Ce que votre enfant va apprendre et construire' },
     coursesIntro: {
-      en: 'Choose a course to see what your child learns and builds by the end of the year.',
-      fr: "Choisissez un cours pour voir ce que votre enfant apprend et construit d'ici la fin de l'année.",
+      en: 'Choose a course to see what your child learns and the technologies they use.',
+      fr: "Choisissez un cours pour voir ce que votre enfant apprend et les technologies qu'il utilise.",
     },
-    payEyebrow: { en: 'Tuition rhythm', fr: 'Rythme de paiement' },
-    payHeading: { en: 'Three simple ways to pay', fr: 'Trois façons simples de payer' },
-    payIntro: {
-      en: 'Every course in {station} offers the same flexible payment options for families.',
-      fr: 'Chaque cours de la {station} propose les mêmes options de paiement souples aux familles.',
+    ctaHeading: {
+      en: 'Try a real session\nbefore you *enroll.*',
+      fr: 'Essayez une vraie séance\navant de vous *inscrire.*',
     },
-    payPlans: [
-      { title: { en: 'Monthly', fr: 'Mensuel' }, text: { en: 'Pay each month', fr: 'Un paiement chaque mois' } },
-      { title: { en: 'Per term', fr: 'Par trimestre' }, text: { en: 'One payment every 3 months', fr: 'Un paiement tous les 3 mois' } },
-      { title: { en: 'Full year', fr: 'Année complète' }, text: { en: 'One payment for the year', fr: "Un seul paiement pour l'année" } },
-    ],
-    siblingNote: {
-      en: 'Off from the 2nd child enrolled in the same family.',
-      fr: 'dès le 2ᵉ enfant inscrit dans la même famille.',
-    },
-    ctaHeading: { en: 'Start with a free trial class', fr: "Commencez par une séance d'essai gratuite" },
     ctaText: {
-      en: 'Visit Braintrain Academy in Sousse, meet the coaches, and let your child try a real session before enrolling.',
-      fr: "Venez à Braintrain Academy à Sousse, rencontrez les coachs et laissez votre enfant essayer une vraie séance avant de l'inscrire.",
+      en: 'Your child spends {duration} with the group and the coach, working on a real project. You see the place, ask your questions and decide after.',
+      fr: 'Votre enfant passe {duration} avec le groupe et le coach, sur un vrai projet. Vous découvrez le lieu, posez vos questions et décidez ensuite.',
     },
   },
   about: {
@@ -1408,7 +1396,7 @@ const DEFAULT_CONTENT: SiteContent = {
         fr: "Votre enfant modélise son propre objet en 3D et l'imprime, du premier croquis à la pièce finie.",
       },
       tools: [],
-      tagline: { en: 'Imagine, model... *and print in 3D.*', fr: 'Imaginer, modéliser... *et imprimer en 3D.*' },
+      tagline: { en: 'Design real products and give them a life.', fr: 'Concevoir de vrais produits et leur donner vie.' },
       highlights: [
         {
           icon: 'Pencil',
@@ -1521,7 +1509,10 @@ const DEFAULT_CONTENT: SiteContent = {
       singlePage: true,
       page: {
         heading: { en: "Invent, code and create *their own projects*", fr: "Inventer, coder et créer *leurs propres projets*" },
-        intro: { en: "Robotics, coding, entrepreneurship and emotional intelligence: four creative programmes on one page.", fr: "Robotique, programmation, entrepreneuriat et intelligence émotionnelle : quatre programmes créatifs sur une seule page." },
+        intro: {
+          en: 'At this age, our goal is to build a strong foundation. We help each child become confident, speak up, think for themselves and find their place in a group. Using pedagogical tools, every activity is built around solving real problems, so they want to try, share their ideas and work with others.',
+          fr: "À cet âge, notre objectif est de construire des bases solides. Nous aidons chaque enfant à prendre confiance, à s'exprimer, à réfléchir par lui-même et à trouver sa place dans un groupe. Grâce à des outils pédagogiques, chaque activité s'appuie sur la résolution de vrais problèmes, pour lui donner envie d'essayer, de partager ses idées et de travailler avec les autres.",
+        },
         videoTitle: { en: '', fr: '' },
         videoSubtitle: { en: '', fr: '' },
       },
@@ -1675,6 +1666,23 @@ function migrate(raw: Partial<SiteContent>): Partial<SiteContent> {
     });
   }
 
+  if (revision < 4) {
+    // The December brief replaces the Station 2 introduction and the shared
+    // course and trial copy. Preserve each station's heading and the saved courses.
+    const intro = DEFAULT_CONTENT.ageGroups.find((group) => group.slug === '6-9')!.page.intro;
+    next.ageGroups = (next.ageGroups ?? raw.ageGroups)?.map((group) =>
+      group.slug === '6-9' ? { ...group, page: { ...group.page, intro } } : group,
+    );
+    const shared = DEFAULT_CONTENT.stationPage;
+    next.stationPage = {
+      ...shared,
+      ...raw.stationPage,
+      coursesIntro: shared.coursesIntro,
+      ctaHeading: shared.ctaHeading,
+      ctaText: shared.ctaText,
+    };
+  }
+
   next.contentRevision = CONTENT_REVISION;
   return next;
 }
@@ -1716,7 +1724,7 @@ function normalize(saved: Partial<SiteContent>): SiteContent {
 
   const courses: CourseEntry[] = (raw.courses ?? DEFAULT_CONTENT.courses).map((c: any) => ({
     ...c,
-    color: String(c.color).toLowerCase() === '#ca3035' ? VIOLET : c.color,
+    color: RED_COURSE_COLORS.includes(String(c.color).toLowerCase()) ? VIOLET : c.color,
     title: toLocalized(c.title, { en: '', fr: '' }),
     description: toLocalized(c.description, { en: '', fr: '' }),
     // Courses saved before these existed start from the default wording; once
@@ -1741,6 +1749,9 @@ function normalize(saved: Partial<SiteContent>): SiteContent {
       : [],
     outcome: toLocalized(c.outcome, { en: '', fr: '' }),
     skills: Array.isArray(c.skills) ? c.skills.map((s: any) => toLocalized(s, { en: '', fr: '' })) : [],
+    technologies: Array.isArray(c.technologies)
+      ? c.technologies.map((tag: unknown) => toLocalized(tag, { en: '', fr: '' }))
+      : defaultTechnologies(c.slug),
     tools: Array.isArray(c.tools) ? c.tools.map(String).filter(Boolean) : [],
     // Same as category/summary: courses saved before these existed pick up
     // the default wording
@@ -1769,7 +1780,7 @@ function normalize(saved: Partial<SiteContent>): SiteContent {
       minAge: typeof g.minAge === 'number' ? g.minAge : (parsed?.minAge ?? null),
       maxAge: typeof g.maxAge === 'number' ? g.maxAge : (parsed?.maxAge ?? null),
       stage: toLocalized(g.stage, { en: '', fr: '' }),
-      color: typeof g.color === 'string' && HEX_COLOR.test(g.color) && g.color.toLowerCase() !== '#ca3035'
+      color: typeof g.color === 'string' && HEX_COLOR.test(g.color) && !RED_COURSE_COLORS.includes(g.color.toLowerCase())
         ? g.color
         : fallback?.color ?? '#3d7fff',
       singlePage: typeof g.singlePage === 'boolean' ? g.singlePage : (fallback?.singlePage ?? false),
@@ -1934,10 +1945,6 @@ function normalize(saved: Partial<SiteContent>): SiteContent {
       StationPageContent,
       StationPageTextKey
     >),
-    payPlans: dsp.payPlans.map((fallback, i) => ({
-      title: toLocalized(rawStation.payPlans?.[i]?.title, fallback.title),
-      text: toLocalized(rawStation.payPlans?.[i]?.text, fallback.text),
-    })),
   };
 
   const footer = { tagline: toLocalized(raw.footer?.tagline, DEFAULT_CONTENT.footer.tagline) };

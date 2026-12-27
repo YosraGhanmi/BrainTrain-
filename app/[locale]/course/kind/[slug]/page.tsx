@@ -7,7 +7,8 @@ import Footer from '@/components/footer/Footer';
 import { Link } from '@/i18n/navigation';
 import { getCourseKind, getAgeGroups } from '@/lib/coursesData';
 import { getIcon } from '@/lib/content/icons';
-import { coursePath } from '@/lib/content/station';
+import { coursePath, formatHours } from '@/lib/content/station';
+import { readContent } from '@/lib/content/store';
 import type { AppLocale } from '@/i18n/routing';
 import { absoluteUrl, localeAlternates } from '@/lib/seo';
 
@@ -42,7 +43,7 @@ export default async function CourseKindPage(props: { params: Promise<{ slug: st
 
   const Icon = getIcon(kind.icon);
   const t = await getTranslations({ locale: params.locale, namespace: 'courses' });
-  const ageGroups = await getAgeGroups(params.locale);
+  const [ageGroups, { classFormat }] = await Promise.all([getAgeGroups(params.locale), readContent()]);
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
@@ -87,7 +88,7 @@ export default async function CourseKindPage(props: { params: Promise<{ slug: st
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
                       <CalendarClock className="h-4 w-4 text-[#ff8c42]" strokeWidth={1.75} />
-                      {variant.sessions} {t('sessions')}
+                      {formatHours(variant.sessionHours ?? classFormat.sessionHours)}
                     </span>
                     <ArrowRight className="h-4 w-4 text-stone transition group-hover:translate-x-1 group-hover:text-ink" />
                   </div>

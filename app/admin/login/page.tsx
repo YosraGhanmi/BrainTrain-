@@ -136,6 +136,7 @@ export default async function AdminLoginPage(
                     id="email"
                     name="email"
                     type="email"
+                    autoComplete="username"
                     required
                     autoFocus
                     className="w-full rounded-xl border border-ink/10 bg-slate-50 px-5 py-4 text-base text-ink outline-none transition focus:border-accent"
@@ -152,7 +153,9 @@ export default async function AdminLoginPage(
 
                 <Captcha siteKey={captchaSiteKey()} action={role === 'admin' ? 'admin-login' : 'reception-login'} locale="en" />
 
-                {searchParams.error === 'throttled' ? (
+                {searchParams.error === 'unavailable' ? (
+                  <p role="alert" className="text-sm font-semibold text-red-600">Admin sign-in is temporarily unavailable. Please contact the site administrator.</p>
+                ) : searchParams.error === 'throttled' ? (
                   <p className="text-sm font-semibold text-red-600">
                     Too many wrong passwords. Sign-in is blocked for {wait} {wait === 1 ? 'minute' : 'minutes'}, then you can try again.
                   </p>
@@ -162,7 +165,7 @@ export default async function AdminLoginPage(
                   <p className="text-sm font-semibold text-red-600">This account has been suspended. Contact BrainTrain for help.</p>
                 ) : searchParams.error === 'exists' ? (
                   <p className="text-sm font-semibold text-red-600">A user with that email or phone already exists.</p>
-                ) : searchParams.error ? (
+                ) : searchParams.error === '1' ? (
                   <p className="text-sm font-semibold text-red-600">Incorrect email or password. Try again.</p>
                 ) : null}
 

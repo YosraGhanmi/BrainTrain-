@@ -93,7 +93,6 @@ export default async function CourseDetailPage(
     highlights: course.highlights,
     summer: Boolean(course.summer),
     summerDates: course.summer ? formatSummerDates(summerSchool, params.locale) : '',
-    sessions: course.sessions,
     sessionHours: course.sessionHours ?? classFormat.sessionHours,
     groupSize: classFormat.maxGroupSize,
     ageLabel,

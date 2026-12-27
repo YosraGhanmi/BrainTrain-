@@ -108,7 +108,6 @@ export default function ContentForm({
   busy = false,
   changed = false,
   submitLabel = 'Save',
-  compact = false,
   validate,
 }: {
   action: (data: FormData, inPlace?: boolean) => Promise<string | void>;
@@ -119,7 +118,6 @@ export default function ContentForm({
   busy?: boolean;
   changed?: boolean;
   submitLabel?: string;
-  compact?: boolean;
   validate?: (form: HTMLFormElement, reveal: (field: HTMLElement) => void) => string | undefined;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -190,7 +188,8 @@ export default function ContentForm({
       try {
         const failure = await action(data, true);
         if (failure) setError(failure);
-        else modal.saved();
+        // Close with the refreshed course data so a quick reopen sees the saved values.
+        else startSaving(modal.saved);
       } catch {
         setError('Could not save your changes. Please try again.');
       }
@@ -222,7 +221,7 @@ export default function ContentForm({
         revealField(event.target as HTMLElement);
         setError('Fill in the marked fields before saving.');
       }}
-      className={`flex flex-col text-ink ${steps ? 'bg-white' : 'bg-gradient-to-br from-[#bcd4ff] via-[#cddaff] to-[#a9c6ff]'} ${modal ? 'max-h-[92dvh]' : 'fixed inset-0 z-40'}`}
+      className={`flex flex-col text-ink ${steps ? 'bg-white' : 'bg-gradient-to-br from-[#bcd4ff] via-[#cddaff] to-[#a9c6ff]'} ${modal ? 'h-full max-h-[92dvh]' : 'fixed inset-0 z-40'}`}
     >
       {!modal && !steps && <AdminBackground />}
       <header className={`relative z-10 shrink-0 bg-white ${steps ? 'border-b border-ink/10' : 'shadow-sm'}`}>
@@ -293,7 +292,7 @@ export default function ContentForm({
     <dialog
       ref={dialogRef}
       aria-labelledby="editor-title"
-      className={`m-auto max-h-[92dvh] w-[96vw] overflow-hidden rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-navy/30 sm:w-[90vw] ${compact ? 'max-w-xl' : steps ? 'max-w-3xl' : 'h-[92dvh] max-w-5xl'}`}
+      className={`m-auto max-h-[92dvh] w-[96vw] overflow-hidden rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-navy/30 sm:w-[90vw] ${steps ? 'max-w-3xl' : 'h-[92dvh] max-w-5xl'}`}
       onCancel={(event) => {
         event.preventDefault();
         close();

@@ -54,6 +54,8 @@ test.describe('Course editor', () => {
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Summer school course' }).uncheck();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByLabel('Technologies (English)')).toBeVisible();
+    await expect(page.getByLabel('Technologies (Français)')).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByLabel('Full season (TND)')).toBeHidden();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
@@ -64,13 +66,25 @@ test.describe('Course editor', () => {
     await expect(text(page, /^Course title \(Français\)/)).toHaveValue('Robotique avancée');
   });
 
-  test('station cards only edit the coach video', async ({ page }) => {
+  test('station cards edit the introduction, coach video and shared text in place', async ({ page }) => {
     await page.goto('/admin/courses');
     await page.getByRole('link', { name: /Station 3 page/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel('Coach video')).toHaveCount(1);
-    await expect(dialog.locator('textarea, select, input:not([type=hidden]):not([type=file])')).toHaveCount(0);
+    await expect(dialog.getByLabel('Heading (English)', { exact: true })).toBeVisible();
+    await expect(dialog.getByLabel('Introduction (Français)', { exact: true })).toBeVisible();
+    await expect(dialog.getByLabel('Station colour')).toBeVisible();
+    await expect(dialog.getByLabel('Video caption (English)')).toHaveCount(0);
+    await expect(dialog.getByText('Payment options', { exact: true })).toHaveCount(0);
+    await dialog.getByText('Courses', { exact: true }).click();
+    await expect(dialog.getByLabel('Courses introduction (English)')).toBeVisible();
+    await dialog.getByText('Free trial', { exact: true }).click();
+    await expect(dialog.getByLabel('Free trial invitation (Français)')).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/courses$/);
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: /Station 1 page/ }).click();
+    await expect(dialog.getByLabel('Coach name (English)')).toBeVisible();
+    await expect(dialog.getByLabel('Video caption (Français)')).toBeVisible();
   });
 
   test('the course dialog preserves the grid and older links still work', async ({ page }) => {

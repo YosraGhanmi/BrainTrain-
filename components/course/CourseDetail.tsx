@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Baby, Banknote, CalendarDays, Check, Clock, Coins, PiggyBank, Sun, Target, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Baby, Banknote, Check, Clock, Coins, PiggyBank, Sun, Target, Users } from 'lucide-react';
 import CourseSpriteShowcase from '@/components/course/CourseSpriteShowcase';
 import CourseVideo from '@/components/course/CourseVideo';
 import CourseTagline from '@/components/course/CourseTagline';
@@ -27,7 +27,6 @@ export type CourseDetailData = {
   highlights: { icon: string; title: string }[];
   summer: boolean;
   summerDates: string;
-  sessions: number;
   sessionHours: number;
   groupSize: number;
   ageLabel: string;
@@ -38,7 +37,6 @@ export type CourseDetailData = {
 export type CourseDetailLabels = {
   allCourses: string;
   enroll: string;
-  sessions: string;
   length: string;
   group: string;
   outcome: string;
@@ -56,7 +54,7 @@ export type CourseDetailLabels = {
   planSeasonText: string;
 };
 
-export type CourseFact = 'sessions' | 'length' | 'group' | 'age';
+export type CourseFact = 'length' | 'group' | 'age';
 
 export type CourseDetailEdit = {
   title: ReactNode;
@@ -124,7 +122,6 @@ export default function CourseDetail({
   // "6-9 ans" -> big "6-9" over "ans"
   const ageMatch = /^([\d\s–-]+?)\s+(\S.*)$/.exec(course.ageLabel);
   const facts: { key: CourseFact; Icon: typeof Clock; tint: string; value: string; label: string }[] = [
-    { key: 'sessions', Icon: CalendarDays, tint: 'bg-[#e8efff] text-accent', value: String(course.sessions), label: labels.sessions },
     {
       key: 'length',
       Icon: Clock,
@@ -208,7 +205,7 @@ export default function CourseDetail({
           ))}
         </ul>
 
-        <ul className="mt-8 grid grid-cols-1 gap-3 xs:grid-cols-2 lg:mt-4 lg:gap-2.5 xl:mt-5 xl:grid-cols-4">
+        <ul className="mt-8 grid grid-cols-1 gap-3 xs:grid-cols-2 lg:mt-4 lg:gap-2.5 xl:mt-5 xl:grid-cols-3">
           {facts.map(({ key, Icon, tint, value, label }) => {
             const body = (
               <>

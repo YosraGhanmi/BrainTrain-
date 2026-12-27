@@ -10,7 +10,7 @@ import { normalizeGaId } from '@/lib/analytics/ga';
 import { deleteUpload, saveUpload, uploadExists, type UploadFolder } from '@/lib/uploads';
 import { resolveCourseVideoFields, SERVER_MAX_POSTER_BYTES, SERVER_MAX_VIDEO_BYTES, unusedVideoFiles } from '@/lib/course-video';
 import { setMessageRead, deleteMessage as deleteMessageEntry } from '@/lib/messages/store';
-import { checkCredentials, createSessionToken, SESSION_COOKIE_NAME, SESSION_TTL_MS } from '@/lib/auth/session';
+import { adminSignInConfigured, checkCredentials, createSessionToken, SESSION_COOKIE_NAME, SESSION_TTL_MS } from '@/lib/auth/session';
 import { endAdminSession } from '@/lib/auth/admin-revocation';
 import { clearFailures, lockedForMs, minutesLeft, recordFailure, signInRules } from '@/lib/auth/rate-limit';
 import { captchaPasses } from '@/lib/captcha/turnstile';
@@ -28,6 +28,7 @@ import {
   PROGRAM_KEYS,
   PALMARES_HERO_PHOTO_SLOTS,
   COURSES_STORY_TEXT_KEYS,
+  STATION_PAGE_TEXT_KEYS,
   EMPTY_AGE_GROUP_PAGE,
   type CoursesStoryContent,
   type CoursesStoryTextKey,
@@ -70,6 +71,10 @@ export async function login(formData: FormData): Promise<void> {
   const locked = await lockedForMs(rules);
   if (locked) redirect(`/admin/login?role=admin&error=throttled&wait=${minutesLeft(locked)}`);
   if (!(await captchaPasses(formData, 'admin-login'))) redirect('/admin/login?role=admin&error=captcha');
+  if (!adminSignInConfigured()) {
+    console.error('[admin-login] Missing admin sign-in configuration.');
+    redirect('/admin/login?role=admin&error=unavailable');
+  }
   if (!checkCredentials(email, password)) {
     await recordFailure(rules);
     const nowLocked = await lockedForMs(rules);
@@ -633,8 +638,30 @@ export async function saveStationEditor(formData: FormData, inPlace = false): Pr
   }
 
   const previousPage = group.page;
-  const page = { ...previousPage, videoFile, videoPoster };
-  content.ageGroups[idx] = { ...group, page };
+  // Keep omitted fields, including the hidden Station 3 caption and older video-only forms.
+  const readText = (name: string, current: LocalizedString): LocalizedString => {
+    const value = localizedField(formData, name);
+    return {
+      en: formData.has(`${name}_en`) ? value.en : current.en,
+      fr: formData.has(`${name}_fr`) ? value.fr : current.fr,
+    };
+  };
+  const page = {
+    heading: readText('pageHeading', previousPage.heading),
+    intro: readText('pageIntro', previousPage.intro),
+    videoTitle: readText('pageVideoTitle', previousPage.videoTitle),
+    videoSubtitle: readText('pageVideoSubtitle', previousPage.videoSubtitle),
+    videoFile,
+    videoPoster,
+  };
+  const color = String(formData.get('color') ?? '').trim();
+  const validColor = /^#[0-9a-f]{6}$/i.test(color) && color.toLowerCase() !== '#ca3035';
+  content.ageGroups[idx] = { ...group, color: validColor ? color : group.color, page };
+
+  const shared = content.stationPage;
+  for (const key of STATION_PAGE_TEXT_KEYS) {
+    shared[key] = readText(key, shared[key]);
+  }
 
   await writeContent(content);
   deleteReplacedVideo(previousPage, page, content);
@@ -909,7 +936,6 @@ export async function upsertCourse(formData: FormData, inPlace = false): Promise
   const sessionHoursValue = Number(formData.get('sessionHours'));
   const sessionHours = sessionHoursValue > 0 ? sessionHoursValue : undefined;
   const tagline = localizedField(formData, 'tagline');
-  const outcome = localizedField(formData, 'outcome');
   const highlights = [0, 1, 2]
     .map((i) => ({
       icon: String(formData.get(`highlight${i}_icon`) ?? 'Lightbulb'),
@@ -917,18 +943,18 @@ export async function upsertCourse(formData: FormData, inPlace = false): Promise
       text: localizedField(formData, `highlight${i}_text`),
     }))
     .filter((h) => h.title.en || h.title.fr);
-  // Two textareas, one skill per line, paired by line number
-  const skillLines = (lang: 'en' | 'fr') =>
-    String(formData.get(`skills_${lang}`) ?? '')
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-  const skillsEn = skillLines('en');
-  const skillsFr = skillLines('fr');
-  const skills = Array.from({ length: Math.max(skillsEn.length, skillsFr.length) }, (_, i) => ({
-    en: skillsEn[i] ?? skillsFr[i],
-    fr: skillsFr[i] ?? skillsEn[i],
-  }));
+  // Pair translations by line before ignoring empty rows.
+  function localizedList(name: string) {
+    const lines = (lang: 'en' | 'fr') => String(formData.get(`${name}_${lang}`) ?? '').split(/\r?\n/);
+    const en = lines('en');
+    const fr = lines('fr');
+    return Array.from({ length: Math.max(en.length, fr.length) }, (_, index) => {
+      const english = en[index]?.trim();
+      const french = fr[index]?.trim();
+      return { en: english || french || '', fr: french || english || '' };
+    }).filter((item) => item.en);
+  }
+  const skills = localizedList('skills');
   const tools = String(formData.get('tools') ?? '')
     .split(',')
     .map((t) => t.trim())
@@ -953,6 +979,9 @@ export async function upsertCourse(formData: FormData, inPlace = false): Promise
     if (inPlace) return 'This course is no longer available.';
     redirect('/admin/courses');
   }
+  const existing = content.courses[idx];
+  const outcome = formData.has('outcome_en') ? localizedField(formData, 'outcome') : existing?.outcome ?? { en: '', fr: '' };
+  const technologies = formData.has('technologies_en') ? localizedList('technologies') : existing?.technologies;
 
   let slug: string;
   let wasSummer = false;
@@ -971,6 +1000,7 @@ export async function upsertCourse(formData: FormData, inPlace = false): Promise
       tagline,
       highlights,
       outcome,
+      technologies,
       skills,
       tools,
       seoTitle,
@@ -998,6 +1028,7 @@ export async function upsertCourse(formData: FormData, inPlace = false): Promise
       tagline,
       highlights,
       outcome,
+      technologies,
       skills,
       tools,
       seoTitle,

@@ -63,6 +63,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
   const station = stationOf(await readContent(), params.slug);
   const stationIntro = station ? station.group.page.intro[params.locale] || station.group.page.intro.en : '';
   const engineer = station?.group.slug === '10-13';
+  const create = station?.group.slug === '6-9';
   const title = engineer
     ? params.locale === 'fr'
       ? 'Robotique, programmation et design 3D de 10 à 14 ans | Braintrain Sousse'
@@ -74,7 +75,11 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
     ? params.locale === 'fr'
       ? 'Cours pratiques de robotique, programmation, électronique, design 3D et entrepreneuriat pour les 10–14 ans à Sousse. Réservez un essai gratuit.'
       : 'Hands-on robotics, programming, electronics, 3D design and entrepreneurship courses for ages 10–14 in Sousse. Book a free trial.'
-    : stationIntro || group.description;
+    : create
+      ? params.locale === 'fr'
+        ? 'Cours de robotique, programmation et entrepreneuriat pour les 6–9 ans à Sousse. Réservez un essai gratuit.'
+        : 'Robotics, programming and entrepreneurship courses for ages 6–9 in Sousse. Book a free trial.'
+      : stationIntro || group.description;
   const path = `/courses/${params.slug}`;
   const url = absoluteUrl(params.locale, path);
 
@@ -82,7 +87,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string; 
     title,
     description,
     alternates: { canonical: url, languages: localeAlternates(path) },
-    openGraph: { title, description: engineer ? description : group.description, url, type: 'website' },
+    openGraph: { title, description: engineer || create ? description : group.description, url, type: 'website' },
   };
 }
 
@@ -165,7 +170,7 @@ export default async function AgeGroupCoursesPage(props: { params: Promise<{ slu
             locale={params.locale}
           />
         </main>
-        <Footer straightEdge={engineer} />
+        <Footer />
       </div>
     );
   }

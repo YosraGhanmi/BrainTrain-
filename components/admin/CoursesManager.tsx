@@ -9,7 +9,7 @@ import { PanelsTopLeft, Plus, Sun } from 'lucide-react';
 import { deleteCourse } from '@/lib/admin/actions';
 import DeleteIconButton from '@/components/admin/DeleteIconButton';
 import { getIcon } from '@/lib/content/icons';
-import type { AgeGroupEntry, CourseEntry } from '@/lib/content/types';
+import type { AgeGroupEntry, CourseEntry, StationPageContent } from '@/lib/content/types';
 
 function StationPageSquare({ group, accentColor, open }: {
   group: AgeGroupEntry;
@@ -34,7 +34,7 @@ function StationPageSquare({ group, accentColor, open }: {
         <PanelsTopLeft className="h-6 w-6" />
       </span>
       <span className="text-sm font-semibold leading-snug text-ink">{name} page</span>
-      <span className="text-xs leading-snug text-stone">Coach video</span>
+      <span className="text-xs leading-snug text-stone">Heading, introduction, coach video and shared text</span>
     </Link>
   );
 }
@@ -81,11 +81,13 @@ function CourseSquare({
 
 export default function CoursesManager({
   groupedCourses,
+  stationPage,
   summerCourses,
   overrides,
   standardSessionHours,
 }: {
   groupedCourses: { group: AgeGroupEntry; color: string; courses: CourseEntry[] }[];
+  stationPage: StationPageContent;
   summerCourses: { group: AgeGroupEntry; courses: CourseEntry[] }[];
   overrides: Record<string, CourseOverride>;
   standardSessionHours: number;
@@ -125,7 +127,7 @@ export default function CoursesManager({
 
   function openStation(group: AgeGroupEntry) {
     setSaved(false);
-    setEditor(<StationEditor group={group} modal={modal} />);
+    setEditor(<StationEditor group={group} texts={stationPage} modal={modal} />);
   }
 
   return (

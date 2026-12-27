@@ -15,11 +15,21 @@ async function main(): Promise<void> {
   const adminSession = await import('../lib/auth/session');
   const portalSession = await import('../lib/portal-auth/session');
 
+  assert.equal(adminSession.adminSignInConfigured(), false);
   assert.equal(adminSession.checkCredentials('admin@braintrain.tn', 'braintrain-admin'), false);
   assert.equal(adminSession.verifySessionToken('not-a-real-token'), false);
   assert.throws(() => adminSession.createSessionToken(), /ADMIN_SESSION_SECRET is not configured/);
   assert.throws(() => portalSession.createPendingTeacherToken('teacher-uid'), /ADMIN_SESSION_SECRET is not configured/);
   assert.equal(portalSession.verifyPendingTeacherToken('not-a-real-token'), null);
+
+  process.env.ADMIN_EMAIL = 'admin@example.test';
+  process.env.ADMIN_PASSWORD = 'test-password';
+  assert.equal(adminSession.adminSignInConfigured(), false);
+  assert.equal(adminSession.checkCredentials('admin@example.test', 'test-password'), false);
+  process.env.ADMIN_SESSION_SECRET = 'admin-secret-for-this-test';
+  assert.equal(adminSession.adminSignInConfigured(), true);
+  assert.equal(adminSession.checkCredentials(' ADMIN@example.test ', 'test-password'), true);
+  assert.equal(adminSession.checkCredentials('admin@example.test', 'wrong-password'), false);
 
   // A token made for one purpose is never accepted for another, with one
   // shared secret or with two

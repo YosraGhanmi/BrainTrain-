@@ -109,15 +109,23 @@ test.describe('Courses navigation', () => {
     await expectNoHorizontalOverflow(page, 'station tabs with additional courses');
   });
 
-  test('age group cards show a label, summary and both actions', async ({ page }) => {
+  test('the 4–5 station shows technologies, session length and a shorter trial', async ({ page }) => {
     await page.goto('/en/courses/4-5');
-    const card = page.locator('article').filter({ hasText: 'Tech Explorers' });
-    await expect(card.getByText('Technology')).toBeVisible();
-    await expect(card.getByText('Explore, create and understand the digital world.')).toBeVisible();
-    await expect(card.getByText('4-5 years')).toBeVisible();
-    await expect(card.getByRole('link', { name: /Discover the program/ })).toHaveAttribute('href', /tech-explorers-4-5/);
-    await expect(card.getByRole('link', { name: /^Enroll/ })).toBeVisible();
-    await expectNoHorizontalOverflow(page, 'age group course cards');
+    const tab = page.getByRole('tab', { name: /Tech Explorers/ });
+    await tab.click();
+    await expect(tab).not.toContainText(/sessions|1h30/i);
+    const panel = page.getByRole('tabpanel');
+    await expect(panel.getByRole('list', { name: 'Technologies' })).toContainText('Tiny Bot');
+    await expect(panel.locator('dt')).toHaveText(['per session', 'kids per group', 'years old']);
+    await expect(panel.getByText('1h30', { exact: true })).toBeVisible();
+    await expect(panel.getByText('By the end of the year')).toHaveCount(0);
+    await expect(panel.getByRole('link', { name: /^Enroll/ })).toBeVisible();
+    await expect(page.locator('#pay-heading')).toHaveCount(0);
+    const trial = page.locator('[aria-labelledby="cta-heading"]');
+    await expect(trial).toContainText('an hour and a half');
+    await expect(trial.getByRole('listitem')).toHaveCount(3);
+    await expect(trial.getByRole('link', { name: 'Book a free trial class' })).toHaveAttribute('href', /4-5%20years/);
+    await expectNoHorizontalOverflow(page, '4–5 station');
   });
 
   test('can open a course detail page from the courses list', async ({ page }) => {

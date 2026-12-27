@@ -146,7 +146,22 @@ export default function CourseEditor({
       {!isNew && titleFields}
       <TextPair name="tagline" label="Tagline" value={course.tagline} rows={2} />
       <TextPair name="description" label="Description" value={course.description} rows={4} />
-      <TextPair name="outcome" label={summer ? 'End-of-course outcome' : 'End-of-year outcome'} value={course.outcome} rows={3} />
+      {station ? (
+        <>
+          <TextPair
+            name="technologies"
+            label="Technologies"
+            value={{
+              en: skillLines(course.technologies ?? [], 'en'),
+              fr: skillLines(course.technologies ?? [], 'fr'),
+            }}
+            rows={6}
+          />
+          <p className="text-sm text-stone">Enter one technology per line. Keep the translations on matching lines.</p>
+        </>
+      ) : (
+        <TextPair name="outcome" label={summer ? 'End-of-course outcome' : 'End-of-year outcome'} value={course.outcome} rows={3} />
+      )}
     </FormSection>
   );
 

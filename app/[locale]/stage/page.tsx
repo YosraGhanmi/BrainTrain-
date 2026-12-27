@@ -149,7 +149,7 @@ export default async function HolidayCampPage(props: {
               ) : null}
 
               {searchParams.error ? (
-                <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                <p role="alert" className="mt-6 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700">
                   {searchParams.error === 'age'
                     ? isFr
                       ? "L'âge de l'enfant ne correspond pas au groupe d'âge choisi. Choisissez le bon groupe et réessayez."

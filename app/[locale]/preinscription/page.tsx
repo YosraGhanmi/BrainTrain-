@@ -140,7 +140,7 @@ export default async function PreinscriptionPage(
               </p>
 
               {searchParams.error ? (
-                <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                <p role="alert" className="mt-6 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700">
                   {searchParams.error === 'captcha'
                     ? isFr
                       ? "Nous n'avons pas pu vérifier que vous n'êtes pas un robot. Rechargez la page et réessayez."
